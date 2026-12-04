@@ -123,6 +123,19 @@ export async function mountVueIsland(el, options) {
 	shadowRoot.append(root, portal);
 	portal.showPopover();
 
+	// A press on a list option must not move focus. In a shadow root reka-ui's
+	// ComboboxInput blur check (document.getElementById(contentId)) cannot see
+	// the portalled list, so when the press focuses the option the list closes
+	// before pointerup and the click never lands: the option is not selected.
+	// Keeping focus on the input also keeps typing working. Scrollbar drags and
+	// text inputs elsewhere in the portal are untouched.
+	portal.addEventListener("mousedown", (event) => {
+		const target = event.target;
+		if (target instanceof Element && target.closest('[role="listbox"], [role="option"]')) {
+			event.preventDefault();
+		}
+	});
+
 	const applyTheme = (theme) => {
 		root.setAttribute("data-theme", theme);
 		portal.setAttribute("data-theme", theme);
