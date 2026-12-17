@@ -16,5 +16,39 @@ def clear_module_map_cache():
 	frappe.cache.delete_value("installed_app_modules")
 
 
+def seed_template_prompts():
+	"""Ensure every registered Facturation doctype has a Template Prompt record
+	backed by its code-defined prompt and metadata contract (never overwrites
+	admin-edited records)."""
+	if not frappe.db.exists("DocType", "Template Prompt"):
+		return
+	try:
+		from erpnext.custom_modules.facturation.template_validators.registry import (
+			get_validator,
+			registered_document_types,
+		)
+	except ImportError:
+		return
+
+	for document_type in registered_document_types():
+		if frappe.db.exists("Template Prompt", document_type):
+			continue
+		if not frappe.db.exists("DocType", document_type):
+			continue
+		validator = get_validator(document_type)
+		if not validator:
+			continue
+		doc = frappe.get_doc(
+			{
+				"doctype": "Template Prompt",
+				"document_type": document_type,
+				"enabled": 1,
+				"prompt": validator.build_default_prompt(),
+			}
+		)
+		doc.insert(ignore_permissions=True)
+
+
 def after_migrate():
 	clear_module_map_cache()
+	seed_template_prompts()

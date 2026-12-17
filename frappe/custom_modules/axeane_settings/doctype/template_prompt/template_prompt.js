@@ -1,7 +1,6 @@
-// Template Prompt form: the "Insert contract reference" button appends the
-// facts the validator's own registry produces (canonical fields, allowed
-// types, filters, forbidden constructs) to the prompt editor, so the user
-// builds the prompt on top of it. No prompt text ships in the code.
+// Template Prompt form: loads the code-backed default prompt + canonical
+// metadata contract for each Facturation doctype and lets System Manager
+// customize it or attach a reference image.
 frappe.ui.form.on("Template Prompt", {
 	setup(frm) {
 		frm.set_query("document_type", () => ({
@@ -12,7 +11,47 @@ frappe.ui.form.on("Template Prompt", {
 			},
 		}));
 	},
+	document_type(frm) {
+		if (!frm.doc.document_type || (frm.doc.prompt || "").trim()) {
+			return;
+		}
+		frappe.call({
+			type: "GET",
+			method: "frappe.custom_modules.axeane_settings.api.get_default_prompt",
+			args: { document_type: frm.doc.document_type },
+			callback(r) {
+				if (r.message && !(frm.doc.prompt || "").trim()) {
+					frm.set_value("prompt", r.message);
+				}
+			},
+		});
+	},
 	refresh(frm) {
+		frm.add_custom_button(__("Load default prompt"), () => {
+			if (!frm.doc.document_type) {
+				frappe.msgprint({
+					title: __("Template Prompt"),
+					message: __("Select a Document Type first."),
+					indicator: "orange",
+				});
+				return;
+			}
+			frappe.call({
+				type: "GET",
+				method: "frappe.custom_modules.axeane_settings.api.get_default_prompt",
+				args: { document_type: frm.doc.document_type },
+				callback(r) {
+					if (r.message) {
+						frm.set_value("prompt", r.message);
+						frappe.show_alert({
+							message: __("Default prompt loaded from code."),
+							indicator: "green",
+						});
+					}
+				},
+			});
+		});
+
 		frm.add_custom_button(__("Insert contract reference"), () => {
 			if (!frm.doc.document_type) {
 				frappe.msgprint({
