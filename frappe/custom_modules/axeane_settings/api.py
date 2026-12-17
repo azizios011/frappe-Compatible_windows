@@ -49,7 +49,7 @@ def get_template_prompt(document_type: str) -> dict:
 	row = frappe.db.get_value(
 		"Template Prompt",
 		{"document_type": document_type, "enabled": 1},
-		["name", "prompt"],
+		["name", "prompt", "reference_image"],
 		as_dict=True,
 	)
 	if not row:
@@ -58,7 +58,11 @@ def get_template_prompt(document_type: str) -> dict:
 				_(document_type)
 			)
 		)
-	return {"filename": prompt_filename(document_type), "content": row.prompt or ""}
+	return {
+		"filename": prompt_filename(document_type),
+		"content": row.prompt or "",
+		"image_url": row.reference_image or "",
+	}
 
 
 @frappe.whitelist()
