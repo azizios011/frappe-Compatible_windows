@@ -3,10 +3,10 @@
 
 """Whitelisted helpers for the Template Prompt system (Axeane Settings).
 
-Every function is System Manager only and fully type-annotated. No prompt
-text lives in the code: prompts are user content on the Template Prompt
-records, and the contract reference is generated from the validators' own
-registries (erpnext app, loaded lazily)."""
+Every function is System Manager only and fully type-annotated. Each Facturation
+doctype's default prompt and canonical metadata contract live in code on its
+validator (erpnext app, loaded lazily), while Template Prompt records let the
+admin customize the prompt or attach a reference scan image."""
 
 import re
 import unicodedata
@@ -39,29 +39,60 @@ def _load_validator(document_type: str):
 	return validator
 
 
+def _try_load_validator(document_type: str):
+	try:
+		from erpnext.custom_modules.facturation.template_validators.registry import get_validator
+	except ImportError:
+		return None
+	return get_validator(document_type)
+
+
 @frappe.whitelist()
-def get_template_prompt(document_type: str) -> dict:
-	"""The enabled Template Prompt of a Facturation doctype:
-	{"filename": "FACTURE_ACHAT.md", "content": "..."} or a clear error."""
+def get_default_prompt(document_type: str) -> str:
+	"""Full code-backed AI generation prompt + metadata contract for a Facturation doctype."""
 	frappe.only_for("System Manager")
 	if not document_type:
 		frappe.throw(_("document_type is required."))
+	return _load_validator(document_type).build_default_prompt()
+
+
+@frappe.whitelist()
+def get_template_prompt(document_type: str) -> dict:
+	"""The enabled Template Prompt of a Facturation doctype, falling back to
+	the code-backed prompt + canonical variable contract when no custom record
+	is stored yet: {"filename": "FACTURE_ACHAT.md", "content": "...", "image_url": "..."}."""
+	frappe.only_for("System Manager")
+	if not document_type:
+		frappe.throw(_("document_type is required."))
+	validator = _try_load_validator(document_type)
 	row = frappe.db.get_value(
 		"Template Prompt",
-		{"document_type": document_type, "enabled": 1},
-		["name", "prompt", "reference_image"],
+		{"document_type": document_type},
+		["name", "enabled", "prompt", "reference_image"],
 		as_dict=True,
 	)
-	if not row:
+	if row and not row.enabled:
+		frappe.throw(
+			_("Template Prompt for {0} is disabled in Axeane Settings.").format(_(document_type))
+		)
+
+	if row and (row.prompt or "").strip():
+		content = row.prompt.strip()
+		if validator and "# Contract reference" not in content:
+			content = f"{content}\n\n{validator.describe_contract()}"
+	elif validator:
+		content = validator.build_default_prompt()
+	else:
 		frappe.throw(
 			_("No enabled Template Prompt for {0}. Create it in Axeane Settings.").format(
 				_(document_type)
 			)
 		)
+
 	return {
 		"filename": prompt_filename(document_type),
-		"content": row.prompt or "",
-		"image_url": row.reference_image or "",
+		"content": content,
+		"image_url": (row.reference_image or "") if row else "",
 	}
 
 
