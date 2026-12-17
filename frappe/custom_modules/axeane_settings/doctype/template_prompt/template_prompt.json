@@ -8,6 +8,7 @@
   "document_type",
   "enabled",
   "prompt",
+  "reference_image",
   "notes"
  ],
  "fields": [
@@ -21,7 +22,7 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "description": "One Facturation doctype per record; the prompt drives the extraction for its print formats",
-   "link_filters": "{\"module\": [\"Facturation\"]}"
+   "link_filters": "[[\"DocType\",\"module\",\"=\",\"Facturation\"],[\"DocType\",\"istable\",\"=\",0]]"
   },
   {
    "default": "1",
@@ -38,14 +39,21 @@
    "description": "The extraction prompt written for this document type; ship no content here"
   },
   {
+   "fieldname": "reference_image",
+   "fieldtype": "Attach Image",
+   "label": "Reference Image",
+   "description": "Optional sample or scan sent to the external AI together with the prompt"
+  },
+  {
    "fieldname": "notes",
    "fieldtype": "Small Text",
    "label": "Notes"
   }
  ],
+ "force_private_attachments": 1,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-22 00:00:00.000000",
+ "modified": "2026-12-17 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "Axeane Settings",
  "name": "Template Prompt",

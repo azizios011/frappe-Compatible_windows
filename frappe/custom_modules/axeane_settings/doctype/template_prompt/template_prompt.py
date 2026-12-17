@@ -10,6 +10,16 @@ class TemplatePrompt(Document):
 	def validate(self) -> None:
 		# the link query is already restricted to the Facturation module;
 		# enforce it server side too
-		module = frappe.db.get_value("DocType", self.document_type, "module")
-		if module != "Facturation":
-			frappe.throw(_("Template Prompt applies to Facturation doctypes only."))
+		doctype = frappe.db.get_value(
+			"DocType",
+			self.document_type,
+			["module", "istable"],
+			as_dict=True,
+		)
+		if (
+			not doctype
+			or doctype.module != "Facturation"
+			or doctype.istable
+			or "Print Format" in (self.document_type or "")
+		):
+			frappe.throw(_("Only Facturation document doctypes are allowed."))

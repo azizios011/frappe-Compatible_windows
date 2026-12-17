@@ -3,6 +3,15 @@
 // types, filters, forbidden constructs) to the prompt editor, so the user
 // builds the prompt on top of it. No prompt text ships in the code.
 frappe.ui.form.on("Template Prompt", {
+	setup(frm) {
+		frm.set_query("document_type", () => ({
+			filters: {
+				module: "Facturation",
+				istable: 0,
+				name: ["not like", "%Print Format%"],
+			},
+		}));
+	},
 	refresh(frm) {
 		frm.add_custom_button(__("Insert contract reference"), () => {
 			if (!frm.doc.document_type) {
