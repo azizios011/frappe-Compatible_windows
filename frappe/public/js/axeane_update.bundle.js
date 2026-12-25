@@ -1,18 +1,23 @@
-// Axeane update utility: a native dock button next to the accounting context
-// selector (erpnext's axeane_context bundle) to check the configured fork
-// remotes for new commits and run `bench update --reset` from the browser.
+// Axeane update utility: dock button placed directly above the profile avatar
+// with a live incoming-commit badge, full commit changelog viewer, and encrypted
+// credential support via Update Settings (Axeane Settings).
 (function () {
 	"use strict";
 
 	const API = "frappe.custom_modules.axeane_settings.update";
 	const STATUS_POLL_MS = 1500;
 	const MAX_POLL_FAILURES = 60;
+	const AUTO_CHECK_DELAY_MS = 2500;
+	const AUTO_CHECK_INTERVAL_MS = 10 * 60 * 1000;
 
 	window.axeane = window.axeane || {};
 
 	let dialog = null;
 	let poll_timer = null;
 	let poll_failures = 0;
+	let badge_timer = null;
+	let badge_check_in_flight = false;
+	let last_commit_count = 0;
 
 	function esc(value) {
 		return frappe.utils.escape_html(value === null || value === undefined ? "" : String(value));
@@ -28,24 +33,147 @@
 		);
 	}
 
-	// ── native dock button ───────────────────────────────────────────────────
+	// ── native dock button (above profile avatar) ────────────────────────────
 
 	function inject_css() {
 		if (frappe.__axeane_update_css) return;
 		frappe.__axeane_update_css = true;
 		$(`<style>
-			.axeane-update-apps { width: 100%; border-collapse: collapse; }
+			.dock-user {
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				gap: 4px;
+			}
+			.axeane-update-utility {
+				position: relative;
+			}
+			.axeane-update-badge {
+				position: absolute;
+				top: 2px;
+				right: 2px;
+				min-width: 16px;
+				height: 16px;
+				padding: 0 4px;
+				border-radius: 999px;
+				background: var(--red-500, #e03131);
+				color: #fff;
+				font-size: 10px;
+				font-weight: 700;
+				line-height: 16px;
+				text-align: center;
+				pointer-events: none;
+				box-shadow: 0 0 0 1.5px var(--bg-color, #fff);
+			}
+			.axeane-update-badge.hidden {
+				display: none;
+			}
+			.axeane-update-apps {
+				width: 100%;
+				border-collapse: collapse;
+			}
 			.axeane-update-apps td {
-				padding: 8px 6px;
+				padding: 10px 6px;
 				border-bottom: 1px solid var(--border-color, #d1d8dd);
 				vertical-align: top;
 			}
-			.axeane-update-apps tr:last-child td { border-bottom: 0; }
-			.axeane-update-app-name { font-weight: 600; }
+			.axeane-update-apps tr:last-child td {
+				border-bottom: 0;
+			}
+			.axeane-update-app-name {
+				font-weight: 600;
+			}
 			.axeane-update-meta {
 				color: var(--text-muted, #6c757d);
 				font-size: var(--text-xs, 11px);
 				margin-top: 2px;
+			}
+			.axeane-update-commits {
+				margin-top: 8px;
+				max-height: 220px;
+				overflow: auto;
+				border: 1px solid var(--border-color, #d1d8dd);
+				border-radius: var(--border-radius, 6px);
+				background: var(--subtle-fg, #f4f5f6);
+			}
+			.axeane-update-commit {
+				padding: 7px 10px;
+				border-bottom: 1px solid var(--border-color, #d1d8dd);
+			}
+			.axeane-update-commit:last-child {
+				border-bottom: 0;
+			}
+			.axeane-update-commit-head {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: baseline;
+				gap: 6px;
+				font-size: var(--text-sm, 12px);
+			}
+			.axeane-update-sha {
+				font-family: var(--font-stack-monospace, monospace);
+				font-size: 10.5px;
+				padding: 1px 5px;
+				border-radius: 4px;
+				background: var(--control-bg, #e9ecef);
+				color: var(--text-color, #1f272e);
+			}
+			.axeane-update-commit-subject {
+				font-weight: 600;
+				color: var(--text-color, #1f272e);
+			}
+			.axeane-update-commit-body {
+				margin: 4px 0 0;
+				padding: 0;
+				border: 0;
+				background: transparent;
+				color: var(--text-muted, #6c757d);
+				font-family: inherit;
+				font-size: var(--text-xs, 11px);
+				white-space: pre-wrap;
+				word-break: break-word;
+			}
+			.axeane-update-creds {
+				margin-top: 14px;
+				padding: 12px;
+				border: 1px solid var(--border-color, #d1d8dd);
+				border-radius: var(--border-radius, 6px);
+				background: var(--subtle-fg, #f4f5f6);
+				display: grid;
+				gap: 10px;
+			}
+			.axeane-update-creds label {
+				display: block;
+				font-size: var(--text-sm, 12px);
+				font-weight: 600;
+				margin-bottom: 4px;
+				color: var(--text-color, #1f272e);
+			}
+			.axeane-update-creds .form-control {
+				width: 100%;
+			}
+			.axeane-update-saved-note {
+				margin-top: 12px;
+				padding: 9px 12px;
+				border: 1px solid var(--border-color, #d1d8dd);
+				border-radius: var(--border-radius, 6px);
+				background: var(--subtle-fg, #f4f5f6);
+				font-size: var(--text-xs, 11.5px);
+				color: var(--text-color, #1f272e);
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				justify-content: space-between;
+				gap: 8px;
+			}
+			.axeane-update-override {
+				margin-top: 8px;
+			}
+			.axeane-update-override summary {
+				cursor: pointer;
+				font-size: var(--text-xs, 11.5px);
+				color: var(--text-muted, #6c757d);
+				user-select: none;
 			}
 			.axeane-update-log {
 				max-height: 260px;
@@ -64,63 +192,77 @@
 		</style>`).appendTo("head");
 	}
 
+	function badge_label(count) {
+		const n = Number(count) || 0;
+		if (n <= 0) return "";
+		return n > 99 ? "99+" : String(n);
+	}
+
+	function update_badge(count) {
+		last_commit_count = Math.max(0, Number(count) || 0);
+		const $badge = $(".axeane-update-utility .axeane-update-badge");
+		if (!$badge.length) return;
+		const text = badge_label(last_commit_count);
+		$badge.text(text).toggleClass("hidden", !text);
+	}
+
 	function find_dock() {
 		return frappe.ui && frappe.ui.sidebar && frappe.ui.sidebar.dock;
 	}
 
 	function make_update_button(dock) {
+		const text = badge_label(last_commit_count);
+		const badge_html = `<span class="axeane-update-badge${text ? "" : " hidden"}">${esc(text)}</span>`;
 		const $btn = dock.make_utility({
 			label: __("Mise à jour"),
 			icon: "refresh-cw",
 			css_class: "axeane-update-utility",
+			badge: badge_html,
 		});
 		$btn.on("click", open_update_dialog);
 		return $btn;
 	}
 
-	function place_update_button($utilities, dock) {
+	function place_update_button(dock) {
+		if (!dock || !dock.$dock) return;
+		const $user_section = dock.$dock.find(".dock-user");
 		if (!can_update()) {
-			$utilities.find(".axeane-update-utility").remove();
+			dock.$dock.find(".axeane-update-utility").remove();
 			return;
 		}
-		let $btn = $utilities.find(".axeane-update-utility");
+		// Remove any copy placed in .dock-utilities by an older build.
+		dock.$dock.find(".dock-utilities .axeane-update-utility").remove();
+
+		if (!$user_section.length) return;
+		const $profile_btn = $user_section.find(".dock-user-button");
+		let $btn = $user_section.find(".axeane-update-utility");
 		if (!$btn.length) {
-			if (!dock || typeof dock.make_utility !== "function") return;
+			if (typeof dock.make_utility !== "function") return;
 			$btn = make_update_button(dock);
 		}
-		const $context = $utilities.find(".axeane-context-utility");
-		if ($context.length) {
-			if ($btn.prev()[0] !== $context[0]) {
-				$context.after($btn);
-			}
-			return;
+		if ($profile_btn.length && $btn.next()[0] !== $profile_btn[0]) {
+			$profile_btn.before($btn);
+		} else if (!$profile_btn.length && !$btn.parent().length) {
+			$user_section.prepend($btn);
 		}
-		const $search = $utilities.find(".navbar-modal-search-mobile");
-		const $bell = $utilities.find(".sidebar-notification");
-		if ($search.length) {
-			if ($btn.prev()[0] !== $search[0]) $search.after($btn);
-		} else if ($bell.length) {
-			if ($btn.next()[0] !== $bell[0]) $bell.before($btn);
-		} else if (!$btn.parent().length) {
-			$utilities.append($btn);
-		}
+		update_badge(last_commit_count);
 	}
 
-	function observe_utilities($utilities, dock) {
-		if ($utilities[0].__axeane_update_observer) return;
+	function observe_dock(dock) {
+		if (!dock || !dock.$dock || !dock.$dock.length) return;
+		const node = dock.$dock.find(".dock-user")[0];
+		if (!node || node.__axeane_update_observer) return;
 		const Observer = window.MutationObserver || window.WebKitMutationObserver;
 		if (!Observer) return;
-		const observer = new Observer(() => place_update_button($utilities, dock));
-		observer.observe($utilities[0], { childList: true });
-		$utilities[0].__axeane_update_observer = observer;
+		const observer = new Observer(() => place_update_button(dock));
+		observer.observe(node, { childList: true });
+		node.__axeane_update_observer = observer;
 	}
 
 	function ensure_update_button(dock) {
 		if (!dock || !dock.$dock) return;
-		const $utilities = dock.$dock.find(".dock-utilities");
-		if (!$utilities.length) return;
-		observe_utilities($utilities, dock);
-		place_update_button($utilities, dock);
+		observe_dock(dock);
+		place_update_button(dock);
 	}
 
 	function setup_dock() {
@@ -196,6 +338,33 @@
 		d.show();
 	}
 
+	function commit_list_html(app) {
+		const commits = app.commits || [];
+		if (!commits.length) return "";
+		const items = commits
+			.map((commit) => {
+				const meta = [commit.date, commit.author].filter(Boolean).map(esc).join(" · ");
+				const body = commit.body
+					? `<pre class="axeane-update-commit-body">${esc(commit.body)}</pre>`
+					: "";
+				return `<div class="axeane-update-commit">
+					<div class="axeane-update-commit-head">
+						<span class="axeane-update-sha">${esc(commit.short_sha || commit.sha?.slice(0, 7) || "")}</span>
+						<span class="axeane-update-commit-subject">${esc(commit.subject || "")}</span>
+					</div>
+					${meta ? `<div class="axeane-update-meta">${meta}</div>` : ""}
+					${body}
+				</div>`;
+			})
+			.join("");
+		const extra = app.commits_truncated
+			? `<div class="axeane-update-commit axeane-update-meta">${esc(
+					__("... et {0} autre(s) commit(s).", [Math.max(0, (app.commits_ahead || 0) - commits.length)])
+			  )}</div>`
+			: "";
+		return `<div class="axeane-update-commits">${items}${extra}</div>`;
+	}
+
 	function app_rows(apps) {
 		if (!apps.length) {
 			return `<p class="text-muted">${esc(
@@ -207,15 +376,18 @@
 				let pill;
 				let detail = "";
 				if (app.status === "update_available") {
-					pill = `<span class="indicator-pill orange">${esc(
-						__("Mise à jour disponible")
-					)}</span>`;
+					const count = Number(app.commits_ahead) || 0;
+					const pill_label = count
+						? __("{0} nouveau(x) commit(s)", [count])
+						: __("Mise à jour disponible");
+					pill = `<span class="indicator-pill orange">${esc(pill_label)}</span>`;
 					detail = `<div class="axeane-update-meta">${esc(
 						__("Actuel {0} → distant {1}", [
 							app.current_commit || "?",
 							app.remote_commit || "?",
 						])
 					)}</div>`;
+					detail += commit_list_html(app);
 				} else if (app.status === "up_to_date") {
 					pill = `<span class="indicator-pill green">${esc(__("À jour"))}</span>`;
 					if (app.current_commit) {
@@ -234,7 +406,7 @@
 				const remoteBranch = app.remote_branch ? ` / ${esc(app.remote_branch)}` : "";
 				const remote = app.remote ? ` · ${esc(app.remote)}` : "";
 				return `<tr>
-					<td>
+					<td style="width: 24%;">
 						<div class="axeane-update-app-name">${esc(app.app)}</div>
 						<div class="axeane-update-meta">${branch}${remoteBranch}${remote}</div>
 					</td>
@@ -245,18 +417,82 @@
 		return `<table class="axeane-update-apps"><tbody>${rows}</tbody></table>`;
 	}
 
+	function credentials_html(has_pat, has_sudo) {
+		const settings_btn = `<a href="#" class="axeane-open-update-settings">${esc(
+			__("Configurer dans Update Settings")
+		)}</a>`;
+		const pat_input = `<div>
+			<label for="axeane-update-pat">${esc(__("Token GitHub (PAT)"))}</label>
+			<input id="axeane-update-pat" type="password" class="form-control" autocomplete="off" spellcheck="false" placeholder="${esc(
+				has_pat
+					? __("Enregistré — laisser vide pour utiliser le token sauvegardé")
+					: __("ghp_... (laisser vide si déjà configuré)")
+			)}" />
+			<div class="axeane-update-meta">${esc(
+				__("Transmis uniquement en mémoire via stdin pour git fetch/pull.")
+			)}</div>
+		</div>`;
+		const sudo_input = `<div>
+			<label for="axeane-update-sudo">${esc(__("Mot de passe Linux (sudo)"))}</label>
+			<input id="axeane-update-sudo" type="password" class="form-control" autocomplete="off" placeholder="${esc(
+				has_sudo
+					? __("Enregistré — laisser vide pour utiliser le mot de passe sauvegardé")
+					: __("Mot de passe utilisateur Linux (laisser vide si non requis)")
+			)}" />
+			<div class="axeane-update-meta">${esc(
+				__("Transmis uniquement en mémoire via stdin pour redémarrer supervisor.")
+			)}</div>
+		</div>`;
+
+		if (has_pat && has_sudo) {
+			return `<div class="axeane-update-saved-note">
+				<span>${esc(__("Token GitHub et mot de passe Linux enregistrés (chiffrés) dans Update Settings."))}</span>
+				${settings_btn}
+			</div>
+			<details class="axeane-update-override">
+				<summary>${esc(__("Remplacer temporairement les identifiants"))}</summary>
+				<div class="axeane-update-creds">${pat_input}${sudo_input}</div>
+			</details>`;
+		}
+
+		const status_hint =
+			has_pat || has_sudo
+				? `<div class="axeane-update-meta">${esc(
+						has_pat
+							? __("Token GitHub déjà enregistré. Vous pouvez aussi sauvegarder le mot de passe dans Update Settings.")
+							: __("Mot de passe Linux déjà enregistré. Vous pouvez aussi sauvegarder le token dans Update Settings.")
+				  )}</div>`
+				: "";
+
+		return `<div class="axeane-update-creds">
+			<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+				<strong style="font-size:12px;">${esc(__("Identifiants de mise à jour"))}</strong>
+				${settings_btn}
+			</div>
+			${status_hint}
+			${pat_input}
+			${sudo_input}
+		</div>`;
+	}
+
 	function render_check_result(result) {
 		const apps = result.apps || [];
 		const updates = result.updates_available || 0;
+		const total_commits = result.total_commits || 0;
 		const errors = result.errors || 0;
 		const dirty_apps = result.dirty_apps || [];
+		const has_pat = Boolean(result.has_github_pat);
+		const has_sudo = Boolean(result.has_sudo_password);
+
+		update_badge(total_commits);
 
 		const d = create_dialog(__("Mise à jour"));
 		let html = "";
 		if (updates > 0) {
-			html += `<div class="alert alert-warning" role="alert">${esc(
-				__("{0} mise(s) à jour disponible(s).", [updates])
-			)}</div>`;
+			const msg = total_commits
+				? __("{0} nouveau(x) commit(s) disponible(s) dans {1} application(s).", [total_commits, updates])
+				: __("{0} mise(s) à jour disponible(s).", [updates]);
+			html += `<div class="alert alert-warning" role="alert">${esc(msg)}</div>`;
 		} else if (errors > 0) {
 			html += `<div class="alert alert-danger" role="alert">${esc(
 				__("Impossible de vérifier toutes les applications.")
@@ -277,10 +513,32 @@
 		}
 
 		html += app_rows(apps);
+		if (updates > 0) {
+			html += credentials_html(has_pat, has_sudo);
+		} else {
+			html += `<div class="axeane-update-saved-note">
+				<span>${esc(__("Gérer le token GitHub et le mot de passe sudo enregistrés."))}</span>
+				<a href="#" class="axeane-open-update-settings">${esc(__("Ouvrir Update Settings"))}</a>
+			</div>`;
+		}
+
 		d.$body.html(html);
+		d.$body.find(".axeane-open-update-settings").on("click", (event) => {
+			event.preventDefault();
+			d.hide();
+			frappe.set_route("Form", "Update Settings");
+		});
 
 		if (updates > 0) {
-			d.set_primary_action(__("Mettre à jour maintenant"), () => start_update());
+			d.set_primary_action(__("Mettre à jour maintenant"), () => {
+				const $pat = d.$body.find("#axeane-update-pat");
+				const $sudo = d.$body.find("#axeane-update-sudo");
+				const github_pat = ($pat.val() || "").trim();
+				const sudo_password = $sudo.val() || "";
+				$pat.val("");
+				$sudo.val("");
+				start_update(github_pat, sudo_password);
+			});
 		}
 		d.show();
 	}
@@ -306,6 +564,7 @@
 		const state = status.state || "running";
 		const log_html = `<pre class="axeane-update-log">${esc(log_text(status.log))}</pre>`;
 		if (state === "success") {
+			update_badge(0);
 			let message = __("Mise à jour terminée avec succès.");
 			if (status.restart_skipped) {
 				message +=
@@ -424,8 +683,30 @@
 
 	// ── actions ──────────────────────────────────────────────────────────────
 
+	function check_updates_silent() {
+		if (!can_update() || badge_check_in_flight) return;
+		badge_check_in_flight = true;
+		frappe.call({
+			method: `${API}.check_for_updates`,
+			callback(r) {
+				badge_check_in_flight = false;
+				const msg = r.message || {};
+				update_badge(msg.total_commits || 0);
+			},
+			error() {
+				badge_check_in_flight = false;
+			},
+		});
+	}
+
+	function schedule_badge_checks() {
+		if (!can_update() || badge_timer) return;
+		setTimeout(check_updates_silent, AUTO_CHECK_DELAY_MS);
+		badge_timer = setInterval(check_updates_silent, AUTO_CHECK_INTERVAL_MS);
+	}
+
 	function check_updates() {
-		show_loading(__("Recherche de nouvelles versions..."));
+		show_loading(__("Recherche de nouveaux commits..."));
 		frappe.call({
 			method: `${API}.check_for_updates`,
 			callback(r) {
@@ -439,10 +720,15 @@
 		});
 	}
 
-	function start_update() {
+	function start_update(github_pat = "", sudo_password = "") {
 		show_loading(__("Démarrage de la mise à jour..."));
 		frappe.call({
+			type: "POST",
 			method: `${API}.run_update`,
+			args: {
+				github_pat,
+				sudo_password,
+			},
 			callback(r) {
 				if (!dialog) return;
 				const status = r.message || {};
@@ -476,12 +762,14 @@
 	window.axeane.update = {
 		open: open_update_dialog,
 		check: check_updates,
+		refresh_badge: check_updates_silent,
 	};
 
 	// ── boot ─────────────────────────────────────────────────────────────────
 
 	function boot() {
 		inject_css();
+		schedule_badge_checks();
 		if (setup_dock()) return;
 		let tries = 0;
 		const timer = setInterval(() => {
