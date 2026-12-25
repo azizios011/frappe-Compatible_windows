@@ -66,13 +66,14 @@ def scrub(text: str, secrets: list[str]) -> str:
 
 
 def apply_github_pat(env: dict[str, str], github_pat: str, secrets: list[str]) -> None:
-	"""Inject GitHub PAT via GIT_CONFIG_* environment variables (in memory only)."""
+	"""Pass GitHub PAT via BENCH_GH_TOKEN (for bench gh_auth) and GIT_CONFIG_* in memory."""
 	if not github_pat:
 		return
 	token_b64 = base64.b64encode(f"x-access-token:{github_pat}".encode("utf-8")).decode("ascii")
 	header_value = f"Authorization: Basic {token_b64}"
 	secrets.extend([github_pat, token_b64, header_value])
 
+	env["BENCH_GH_TOKEN"] = github_pat
 	try:
 		count = int(env.get("GIT_CONFIG_COUNT") or 0)
 	except ValueError:
