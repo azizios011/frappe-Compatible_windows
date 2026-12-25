@@ -39,14 +39,16 @@
 		if (frappe.__axeane_update_css) return;
 		frappe.__axeane_update_css = true;
 		$(`<style>
-			.dock-user {
-				display: flex;
-				flex-direction: column;
-				align-items: center;
-				gap: 4px;
-			}
 			.axeane-update-utility {
 				position: relative;
+			}
+			.dock > .axeane-update-utility {
+				display: none;
+				flex: 0 0 auto;
+				margin-bottom: 4px;
+			}
+			body.dock-pinned .dock > .axeane-update-utility {
+				display: flex;
 			}
 			.axeane-update-badge {
 				position: absolute;
@@ -219,7 +221,11 @@
 			css_class: "axeane-update-utility",
 			badge: badge_html,
 		});
-		$btn.on("click", open_update_dialog);
+		$btn.on("click", (e) => {
+			e.preventDefault();
+			e.stopPropagation();
+			open_update_dialog();
+		});
 		return $btn;
 	}
 
@@ -230,27 +236,24 @@
 			dock.$dock.find(".axeane-update-utility").remove();
 			return;
 		}
-		// Remove any copy placed in .dock-utilities by an older build.
-		dock.$dock.find(".dock-utilities .axeane-update-utility").remove();
+		// Remove any copy placed inside .dock-utilities or .dock-user (whose Dropdown trigger covers all children).
+		dock.$dock.find(".dock-utilities .axeane-update-utility, .dock-user .axeane-update-utility").remove();
 
 		if (!$user_section.length) return;
-		const $profile_btn = $user_section.find(".dock-user-button");
-		let $btn = $user_section.find(".axeane-update-utility");
+		let $btn = dock.$dock.children(".axeane-update-utility");
 		if (!$btn.length) {
 			if (typeof dock.make_utility !== "function") return;
 			$btn = make_update_button(dock);
 		}
-		if ($profile_btn.length && $btn.next()[0] !== $profile_btn[0]) {
-			$profile_btn.before($btn);
-		} else if (!$profile_btn.length && !$btn.parent().length) {
-			$user_section.prepend($btn);
+		if ($btn.next()[0] !== $user_section[0]) {
+			$user_section.before($btn);
 		}
 		update_badge(last_commit_count);
 	}
 
 	function observe_dock(dock) {
 		if (!dock || !dock.$dock || !dock.$dock.length) return;
-		const node = dock.$dock.find(".dock-user")[0];
+		const node = dock.$dock[0];
 		if (!node || node.__axeane_update_observer) return;
 		const Observer = window.MutationObserver || window.WebKitMutationObserver;
 		if (!Observer) return;
