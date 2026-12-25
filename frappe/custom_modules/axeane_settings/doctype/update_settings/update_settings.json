@@ -1,0 +1,58 @@
+{
+ "actions": [],
+ "creation": "2026-12-25 14:30:00.000000",
+ "doctype": "DocType",
+ "document_type": "Setup",
+ "engine": "InnoDB",
+ "field_order": [
+  "credentials_section",
+  "github_pat",
+  "sudo_password",
+  "security_note"
+ ],
+ "fields": [
+  {
+   "fieldname": "credentials_section",
+   "fieldtype": "Section Break",
+   "label": "Update Credentials"
+  },
+  {
+   "description": "Encrypted in Frappe Auth storage. Used only in memory during git fetch/pull and bench update.",
+   "fieldname": "github_pat",
+   "fieldtype": "Password",
+   "label": "GitHub Personal Access Token (PAT)"
+  },
+  {
+   "description": "Encrypted in Frappe Auth storage. Used only in memory to restart supervisor after bench update.",
+   "fieldname": "sudo_password",
+   "fieldtype": "Password",
+   "label": "Linux User Password (sudo)"
+  },
+  {
+   "fieldname": "security_note",
+   "fieldtype": "HTML",
+   "label": "Security Note",
+   "options": "<div class=\"text-muted small\">Secrets are encrypted with Frappe's site encryption key (<code>__Auth</code>), readable only by <b>System Manager</b> server-side, passed over stdin in memory, and masked from update logs.</div>"
+  }
+ ],
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-25 14:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "Axeane Settings",
+ "name": "Update Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0
+}
