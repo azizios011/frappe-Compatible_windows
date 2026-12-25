@@ -46,6 +46,7 @@ app_include_js = [
 	"form.bundle.js",
 	"controls.bundle.js",
 	"telemetry.bundle.js",
+	"axeane_update.bundle.js",
 ]
 
 app_include_css = [
