@@ -2,7 +2,7 @@ import html
 import json
 
 import frappe
-from frappe.website.page_renderers.base import BaseRenderer
+from frappe.website.page_renderers.base_renderer import BaseRenderer
 from frappe.website.utils import build_response
 
 from frappe.custom_modules.workspace_auth.config import WORKSPACE_PORTALS, get_portal_config
