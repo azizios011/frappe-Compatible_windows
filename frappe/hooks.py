@@ -47,6 +47,7 @@ app_include_js = [
 	"controls.bundle.js",
 	"telemetry.bundle.js",
 	"axeane_update.bundle.js",
+	"workspace_portal_nav.bundle.js",
 ]
 
 app_include_css = [
