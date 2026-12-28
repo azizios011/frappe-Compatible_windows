@@ -81,7 +81,10 @@ website_route_rules = [
 ]
 
 # Studio: a Studio App with a published page is served at its route by this renderer
-page_renderer = ["frappe.studio.doctype.studio_app.studio_app.StudioAppRenderer"]
+page_renderer = [
+	"frappe.studio.doctype.studio_app.studio_app.StudioAppRenderer",
+	"frappe.custom_modules.workspace_auth.renderer.WorkspaceAuthRenderer",
+]
 
 website_redirects = [
 	{"source": r"/app/(.*)", "target": r"/desk/\1", "forward_query_parameters": True},
@@ -428,6 +431,7 @@ after_migrate = [
 	"frappe.flow.lib.trigger.sync_triggers",
 	"frappe.flow.daemon.lifecycle.after_migrate",
 	"frappe.custom_modules.axeane_settings.setup.after_migrate",
+	"frappe.custom_modules.workspace_auth.setup.after_migrate",
 ]
 
 user_data_fields = [
