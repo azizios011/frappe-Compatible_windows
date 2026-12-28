@@ -106,6 +106,22 @@ def login_workspace_user(
 		frappe.throw(_("Email and password are required."))
 
 	frappe.local.login_manager.authenticate(email, password)
+	auth_user = frappe.local.login_manager.user
+
+	if auth_user != "Administrator":
+		user_dt = portal["user_doctype"]
+		if frappe.db.exists("DocType", user_dt) and not frappe.db.exists(user_dt, auth_user):
+			frappe.local.login_manager.user = "Guest"
+			frappe.throw(_("Your account is not registered for the {0} portal.").format(portal["title"]), frappe.PermissionError)
+
+		core_user_type = frappe.db.get_value("User", auth_user, "user_type")
+		if core_user_type == "Website User":
+			frappe.local.login_manager.user = "Guest"
+			frappe.throw(
+				_("Your account is pending module assignment in {0}. Please contact your administrator.").format(portal["title"]),
+				frappe.PermissionError,
+			)
+
 	frappe.local.login_manager.post_login()
 	return {
 		"ok": True,

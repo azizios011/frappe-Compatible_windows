@@ -24,9 +24,12 @@ INDEX_TEMPLATE = """{% extends "templates/web.html" %}
 		{% for p in portals %}
 		<div class="col-md-6 col-lg-4 mb-4">
 			<a href="/{{ portal_prefix }}/{{ p.slug }}" class="page-card flex flex-col gap-2 text-left" style="text-decoration: none; height: 100%; padding: 20px;">
-				<h5 class="text-lg font-semibold text-ink-gray-9 m-0">{{ _(p.title) }}</h5>
+				<div class="flex items-center justify-between gap-2">
+					<h5 class="text-lg font-semibold text-ink-gray-9 m-0">{{ _(p.title) }}</h5>
+					<span class="indicator-pill {{ 'green' if p.ready else 'gray' }}">{{ _("Active") if p.ready else _("Pending") }}</span>
+				</div>
 				<p class="text-p-sm text-ink-gray-6 m-0">{{ _(p.subtitle) }}</p>
-				<span class="text-xs text-ink-gray-5 mt-auto">/{{ portal_prefix }}/{{ p.slug }}</span>
+				<span class="text-xs text-ink-gray-5 mt-auto">/{{ portal_prefix }}/{{ p.slug }} &middot; {{ p.default_redirect }}</span>
 			</a>
 		</div>
 		{% endfor %}

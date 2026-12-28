@@ -9,6 +9,7 @@ WORKSPACE_PORTALS = [
 		"user_doctype": "SF User",
 		"accent": "#94a3b8",
 		"default_redirect": "/desk/system-framework",
+		"ready": True,
 	},
 	{
 		"slug": "drive",
@@ -18,6 +19,7 @@ WORKSPACE_PORTALS = [
 		"user_doctype": "DR User",
 		"accent": "#06b6d4",
 		"default_redirect": "/drive",
+		"ready": False,
 	},
 	{
 		"slug": "books",
@@ -27,6 +29,7 @@ WORKSPACE_PORTALS = [
 		"user_doctype": "BR User",
 		"accent": "#22c55e",
 		"default_redirect": "/books",
+		"ready": True,
 	},
 	{
 		"slug": "accounting",
@@ -35,7 +38,8 @@ WORKSPACE_PORTALS = [
 		"subtitle": "Firm & Accounting Portal",
 		"user_doctype": "AR User",
 		"accent": "#3b82f6",
-		"default_redirect": "/desk/accounting-roles",
+		"default_redirect": "/desk/erpnext-home",
+		"ready": True,
 	},
 	{
 		"slug": "hr",
@@ -45,6 +49,7 @@ WORKSPACE_PORTALS = [
 		"user_doctype": "HR User",
 		"accent": "#f97316",
 		"default_redirect": "/desk/human-resources",
+		"ready": False,
 	},
 	{
 		"slug": "sales",
@@ -54,6 +59,7 @@ WORKSPACE_PORTALS = [
 		"user_doctype": "SS User",
 		"accent": "#a855f7",
 		"default_redirect": "/desk/sales-support-portal",
+		"ready": False,
 	},
 	{
 		"slug": "buying",
@@ -63,6 +69,7 @@ WORKSPACE_PORTALS = [
 		"user_doctype": "BS User",
 		"accent": "#eab308",
 		"default_redirect": "/desk/buying-stock-logistics",
+		"ready": False,
 	},
 	{
 		"slug": "manufacturing",
@@ -72,6 +79,7 @@ WORKSPACE_PORTALS = [
 		"user_doctype": "MP User",
 		"accent": "#ef4444",
 		"default_redirect": "/desk/manufacturing-projects-quality",
+		"ready": False,
 	},
 ]
 
