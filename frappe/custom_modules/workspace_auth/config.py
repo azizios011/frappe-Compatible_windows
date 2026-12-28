@@ -1,16 +1,7 @@
 # Single source of truth for per-workspace login/signup portals.
+# System Framework uses Frappe's built-in /login auth.
 
 WORKSPACE_PORTALS = [
-	{
-		"slug": "system",
-		"aliases": ("system-framework", "admin", "dev"),
-		"title": "System Framework",
-		"subtitle": "Developers & Administrators Portal",
-		"user_doctype": "SF User",
-		"accent": "#94a3b8",
-		"default_redirect": "/desk/system-framework",
-		"ready": True,
-	},
 	{
 		"slug": "drive",
 		"aliases": ("drive-roles",),

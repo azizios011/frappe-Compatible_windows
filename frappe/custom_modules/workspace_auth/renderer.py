@@ -18,7 +18,10 @@ INDEX_TEMPLATE = """{% extends "templates/web.html" %}
 	<div class="flex flex-col items-center gap-2 mb-6 text-center">
 		<img class="app-logo" src="{{ logo }}" alt="{{ app_name | e }}" style="max-height: 40px;">
 		<h4 class="text-3xl-bold text-ink-gray-9 m-0">{{ _("Workspace Portals") }}</h4>
-		<p class="text-p-base text-ink-gray-6 m-0">{{ _("Select a workspace to sign in or create an account.") }}</p>
+		<p class="text-p-base text-ink-gray-6 m-0">
+			{{ _("Select a workspace portal to set your password or sign in.") }}
+			&middot; <a href="/login">{{ _("System Login") }}</a>
+		</p>
 	</div>
 	<div class="row">
 		{% for p in portals %}
@@ -95,7 +98,7 @@ PORTAL_TEMPLATE = """{% extends "templates/web.html" %}
 				<img class="app-logo" src="{{ logo }}" alt="{{ app_name | e }}">
 				<div class="page-card-head-text flex flex-col gap-1.5 w-full">
 					<h4 class="text-3xl-bold text-ink-gray-9 w-full mt-0 mb-0">{{ _("Sign Up") }}</h4>
-					<p class="page-card-subtitle text-p-base text-ink-gray-6 mb-0">{{ _(portal.title) }} &mdash; {{ _("Let's set up your account.") }}</p>
+					<p class="page-card-subtitle text-p-base text-ink-gray-6 mb-0">{{ _(portal.title) }} &mdash; {{ _("Enter your invited email to set your password.") }}</p>
 				</div>
 			</div>
 			<form class="form-signin flex flex-col gap-8" id="ws-form-signup" role="form" novalidate>
