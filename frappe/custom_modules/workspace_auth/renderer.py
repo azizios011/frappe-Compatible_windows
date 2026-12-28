@@ -2,9 +2,7 @@ import frappe
 from frappe import _
 from frappe.core.doctype.navbar_settings.navbar_settings import get_app_logo
 from frappe.utils import cint
-from frappe.website.context import get_context as get_website_context
-from frappe.website.page_renderers.base_renderer import BaseRenderer
-from frappe.website.utils import build_response
+from frappe.website.page_renderers.base_template_page import BaseTemplatePage
 
 from frappe.custom_modules.workspace_auth.config import WORKSPACE_PORTALS, get_portal_config
 
@@ -37,8 +35,7 @@ INDEX_TEMPLATE = """{% extends "templates/web.html" %}
 {% endblock %}
 """
 
-PORTAL_TEMPLATE = """{% from "templates/includes/login/macros.html" import alert_banner %}
-{% extends "templates/web.html" %}
+PORTAL_TEMPLATE = """{% extends "templates/web.html" %}
 {% block navbar %}{% endblock %}
 {% block head_include %}
 {{ include_style('login.bundle.css') }}
@@ -249,7 +246,7 @@ PORTAL_TEMPLATE = """{% from "templates/includes/login/macros.html" import alert
 """
 
 
-class WorkspaceAuthRenderer(BaseRenderer):
+class WorkspaceAuthRenderer(BaseTemplatePage):
 	def can_render(self) -> bool:
 		clean = (self.path or "").strip("/")
 		if clean == PORTAL_PREFIX:
@@ -259,24 +256,21 @@ class WorkspaceAuthRenderer(BaseRenderer):
 			return get_portal_config(slug) is not None
 		return False
 
-	def _base_context(self, title: str, csrf_token: str) -> frappe._dict:
-		context = frappe._dict()
-		context.no_header = True
-		context.no_breadcrumbs = True
-		context.hide_login = True
-		context.show_footer_on_login = cint(frappe.get_website_settings("show_footer_on_login"))
-		context.title = title
-		context.logo = get_app_logo()
-		context.app_name = (
+	def _prepare_context(self, title: str, csrf_token: str) -> None:
+		self.init_context()
+		self.context.no_header = True
+		self.context.no_breadcrumbs = True
+		self.context.hide_login = True
+		self.context.show_footer_on_login = cint(frappe.get_website_settings("show_footer_on_login"))
+		self.context.title = title
+		self.context.logo = get_app_logo()
+		self.context.app_name = (
 			frappe.get_website_settings("app_name") or frappe.get_system_settings("app_name") or _("Frappe")
 		)
-		context.csrf_token = csrf_token
-		context.portal_prefix = PORTAL_PREFIX
-		context.path = self.path
-		context.pathname = f"/{(self.path or '').strip('/')}"
-		context.body_class = "page-login"
-		context.update(get_website_context(context))
-		return context
+		self.context.csrf_token = csrf_token
+		self.context.portal_prefix = PORTAL_PREFIX
+		self.context.body_class = "page-login"
+		self.post_process_context()
 
 	def render(self):
 		clean = (self.path or "").strip("/")
@@ -284,16 +278,17 @@ class WorkspaceAuthRenderer(BaseRenderer):
 		frappe.db.commit()
 
 		if clean == PORTAL_PREFIX:
-			ctx = self._base_context(_("Workspace Portals"), csrf_token)
-			ctx.portals = WORKSPACE_PORTALS
-			page_html = frappe.render_template(INDEX_TEMPLATE, ctx)
+			self._prepare_context(_("Workspace Portals"), csrf_token)
+			self.context.portals = WORKSPACE_PORTALS
+			page_html = frappe.render_template(INDEX_TEMPLATE, self.context)
 		else:
 			slug = clean.split("/", 1)[1].strip("/")
 			portal = get_portal_config(slug)
-			ctx = self._base_context(f"{portal['title']} - {_('Login')}", csrf_token)
-			ctx.portal = portal
-			page_html = frappe.render_template(PORTAL_TEMPLATE, ctx)
+			self._prepare_context(f"{portal['title']} - {_('Login')}", csrf_token)
+			self.context.portal = portal
+			page_html = frappe.render_template(PORTAL_TEMPLATE, self.context)
 
-		resp = build_response(self.path, page_html, http_status_code=200)
+		page_html = self.add_csrf_token(page_html)
+		resp = self.build_response(page_html, http_status_code=200)
 		resp.headers["Cache-Control"] = "no-store"
 		return resp
