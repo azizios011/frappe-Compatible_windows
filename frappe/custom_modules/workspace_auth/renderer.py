@@ -12,6 +12,40 @@ INDEX_TEMPLATE = """{% extends "templates/web.html" %}
 {% block navbar %}{% endblock %}
 {% block head_include %}
 {{ include_style('login.bundle.css') }}
+<script>
+(function () {
+	var mode = ({{ desk_theme | tojson }} || "light").toLowerCase();
+	var root = document.documentElement;
+	function apply() {
+		var resolved = mode === "automatic"
+			? (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+			: mode;
+		root.setAttribute("data-theme-mode", mode);
+		root.setAttribute("data-theme", resolved === "dark" ? "dark" : "light");
+	}
+	apply();
+	if (mode === "automatic" && window.matchMedia) {
+		var mq = window.matchMedia("(prefers-color-scheme: dark)");
+		if (mq.addEventListener) mq.addEventListener("change", apply);
+	}
+})();
+</script>
+<style>
+html[data-theme="dark"] body {
+	background-color: var(--bg-color);
+	color: var(--text-color);
+	color-scheme: dark;
+}
+html[data-theme="dark"] .page-card {
+	background-color: var(--surface-gray-1);
+	border: 1px solid var(--outline-gray-1);
+	border-radius: var(--radius-lg);
+}
+html[data-theme="dark"] a.page-card:hover {
+	background-color: var(--surface-gray-2);
+	border-color: var(--outline-gray-2);
+}
+</style>
 {% endblock %}
 {% block page_content %}
 <div class="container py-5" style="max-width: 920px;">
@@ -56,6 +90,40 @@ PORTAL_TEMPLATE = """{% extends "templates/web.html" %}
 {% block navbar %}{% endblock %}
 {% block head_include %}
 {{ include_style('login.bundle.css') }}
+<script>
+(function () {
+	var mode = ({{ desk_theme | tojson }} || "light").toLowerCase();
+	var root = document.documentElement;
+	function apply() {
+		var resolved = mode === "automatic"
+			? (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+			: mode;
+		root.setAttribute("data-theme-mode", mode);
+		root.setAttribute("data-theme", resolved === "dark" ? "dark" : "light");
+	}
+	apply();
+	if (mode === "automatic" && window.matchMedia) {
+		var mq = window.matchMedia("(prefers-color-scheme: dark)");
+		if (mq.addEventListener) mq.addEventListener("change", apply);
+	}
+})();
+</script>
+<style>
+html[data-theme="dark"] body {
+	background-color: var(--bg-color);
+	color: var(--text-color);
+	color-scheme: dark;
+}
+html[data-theme="dark"] .page-card {
+	background-color: var(--surface-gray-1);
+	border: 1px solid var(--outline-gray-1);
+	border-radius: var(--radius-lg);
+}
+html[data-theme="dark"] a.page-card:hover {
+	background-color: var(--surface-gray-2);
+	border-color: var(--outline-gray-2);
+}
+</style>
 {% endblock %}
 {% block page_content %}
 <div>
@@ -288,11 +356,15 @@ class WorkspaceAuthRenderer(BaseTemplatePage):
 		self.context.portal_prefix = PORTAL_PREFIX
 		self.context.body_class = "page-login"
 		user = frappe.session.user
+		is_logged_in = bool(user and user != "Guest")
 		self.context.can_go_to_desk = bool(
-			user
-			and user != "Guest"
+			is_logged_in
 			and frappe.get_cached_value("User", user, "user_type") == "System User"
 		)
+		desk_theme = (
+			frappe.get_cached_value("User", user, "desk_theme") if is_logged_in else "Automatic"
+		)
+		self.context.desk_theme = (desk_theme or "Light").lower()
 		self.post_process_context()
 
 	def render(self):
