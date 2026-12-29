@@ -15,6 +15,17 @@ INDEX_TEMPLATE = """{% extends "templates/web.html" %}
 {% endblock %}
 {% block page_content %}
 <div class="container py-5" style="max-width: 920px;">
+	{% if can_go_to_desk %}
+	<div class="mb-4">
+		<a href="/desk" class="text-p-sm text-ink-gray-6" style="display: inline-flex; align-items: center; gap: 6px; text-decoration: none;">
+			<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				<line x1="19" y1="12" x2="5" y2="12"></line>
+				<polyline points="12 19 5 12 12 5"></polyline>
+			</svg>
+			<span>{{ _("Back to Desk") }}</span>
+		</a>
+	</div>
+	{% endif %}
 	<div class="flex flex-col items-center gap-2 mb-6 text-center">
 		<img class="app-logo" src="{{ logo }}" alt="{{ app_name | e }}" style="max-height: 40px;">
 		<h4 class="text-3xl-bold text-ink-gray-9 m-0">{{ _("Workspace Portals") }}</h4>
@@ -276,6 +287,12 @@ class WorkspaceAuthRenderer(BaseTemplatePage):
 		self.context.csrf_token = csrf_token
 		self.context.portal_prefix = PORTAL_PREFIX
 		self.context.body_class = "page-login"
+		user = frappe.session.user
+		self.context.can_go_to_desk = bool(
+			user
+			and user != "Guest"
+			and frappe.get_cached_value("User", user, "user_type") == "System User"
+		)
 		self.post_process_context()
 
 	def render(self):
