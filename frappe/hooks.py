@@ -585,6 +585,7 @@ ignore_links_on_delete = [
 
 # Request Hooks
 before_request = [
+	"frappe.custom_modules.flow_omni.loopback_bridge.ensure_bridge",
 	"frappe.recorder.record",
 	"frappe.monitor.start",
 	"frappe.rate_limiter.apply",

@@ -265,7 +265,10 @@ def save_provider(data: str | dict[str, Any]) -> dict[str, Any]:
 
 	# Only overwrite stored API key if caller passed a non-empty value
 	if payload.get("api_key"):
+		had_key_before = bool(doc.get_password("api_key", raise_exception=False))
 		doc.api_key = str(payload["api_key"]).strip()
+		if not had_key_before and "explicit_disable" not in payload:
+			doc.enabled = 1
 	elif payload.get("clear_api_key"):
 		doc.api_key = ""
 

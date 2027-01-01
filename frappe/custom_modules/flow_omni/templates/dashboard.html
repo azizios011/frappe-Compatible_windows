@@ -551,6 +551,7 @@ async function renderProviders(root) {
 			${p.last_error ? `<div class="mono" style="color:var(--err);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.last_error)}</div>` : ""}
 			<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:6px;border-top:1px solid var(--outline-1);">
 				<button class="btn btn-sm btn-primary" onclick="openProviderModal('${esc(p.name)}')">Configure</button>
+				<button class="btn btn-sm" onclick="toggleProvider('${esc(p.name)}', ${p.enabled?0:1})">${p.enabled?'Disable':'Enable'}</button>
 				<button class="btn btn-sm" onclick="testProvider('${esc(p.name)}')">Test</button>
 				<button class="btn btn-sm" onclick="syncProviderModels('${esc(p.name)}')">Sync Models</button>
 				${p.signup_url ? `<a class="btn btn-sm" href="${esc(p.signup_url)}" target="_blank" rel="noopener">Get Key ↗</a>` : ""}
@@ -570,7 +571,7 @@ function openProviderModal(name = "") {
 		<div class="field"><label>OpenAI-compatible Base URL</label><input class="input mono" id="pv-url" value="${esc(p.base_url)}" placeholder="https://api.example.com/v1" /></div>
 		<div class="field-row">
 			<div class="field"><label>Auth Type</label><select class="select" id="pv-auth"><option value="api_key" ${p.auth_type==="api_key"?"selected":""}>API Key (Bearer)</option><option value="none" ${p.auth_type==="none"?"selected":""}>None (Local / Free)</option></select></div>
-			<div class="field"><label>API Key ${p.has_api_key ? '(leave blank to keep current)' : ''}</label><input class="input mono" type="password" id="pv-apikey" placeholder="sk-..." /></div>
+			<div class="field"><label>API Key ${p.has_api_key ? '(leave blank to keep current)' : ''}</label><input class="input mono" type="password" id="pv-apikey" placeholder="sk-..." oninput="if(this.value.trim())document.getElementById('pv-en').checked=true" /></div>
 		</div>
 		<div class="field-row">
 			<div class="field"><label>Priority (lower = tried first)</label><input class="input" type="number" id="pv-prio" value="${p.priority ?? 100}" /></div>
@@ -605,6 +606,13 @@ async function saveProvider() {
 			is_free_tier: document.getElementById("pv-free").checked ? 1 : 0,
 		}});
 		closeModal(); toast("Provider saved"); renderProviders(document.getElementById("view-root"));
+	} catch (e) { toast(e.message, "err"); }
+}
+async function toggleProvider(name, enabled) {
+	try {
+		await call("save_provider", { data: { provider_key: name, enabled, explicit_disable: !enabled } });
+		toast(enabled ? `${name} enabled` : `${name} disabled`);
+		renderProviders(document.getElementById("view-root"));
 	} catch (e) { toast(e.message, "err"); }
 }
 async function deleteProvider(name) {

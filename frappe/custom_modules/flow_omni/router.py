@@ -509,13 +509,16 @@ def handle_chat_completions(payload: dict[str, Any], source: str = "flow") -> Re
 
 		# Success!
 		if want_stream:
+			site_name = getattr(getattr(frappe, "local", None), "site", None)
+			current_user = getattr(getattr(frappe, "session", None), "user", "Administrator")
+
 			def sse_stream() -> Iterator[bytes]:
 				prompt_tok = est_prompt_tokens
 				comp_tok = 0
 				tot_tok = 0
 				char_count = 0
 				try:
-					for line in resp.iter_lines(decode_unicode=False):
+					for line in resp.iter_lines(chunk_size=1, decode_unicode=False):
 						if not line:
 							yield b"\n"
 							continue
@@ -540,22 +543,31 @@ def handle_chat_completions(payload: dict[str, Any], source: str = "flow") -> Re
 					if tot_tok == 0:
 						tot_tok = prompt_tok + comp_tok
 					latency_ms = int((time.monotonic() - t0) * 1000)
-					_mark_provider_status(provider_key, "ok", "")
-					_log_call(
-						request_id=request_id,
-						combo=combo_name,
-						requested_model=requested_model,
-						provider=provider_key,
-						model_id=model_id,
-						status="ok",
-						http_status=resp.status_code,
-						attempt=attempt,
-						latency_ms=latency_ms,
-						prompt_tokens=prompt_tok,
-						completion_tokens=comp_tok,
-						total_tokens=tot_tok,
-						source=source,
-					)
+					reopened = False
+					try:
+						if not getattr(frappe.local, "db", None) and site_name:
+							frappe.init(site=site_name)
+							frappe.connect(user=current_user)
+							reopened = True
+						_mark_provider_status(provider_key, "ok", "")
+						_log_call(
+							request_id=request_id,
+							combo=combo_name,
+							requested_model=requested_model,
+							provider=provider_key,
+							model_id=model_id,
+							status="ok",
+							http_status=resp.status_code,
+							attempt=attempt,
+							latency_ms=latency_ms,
+							prompt_tokens=prompt_tok,
+							completion_tokens=comp_tok,
+							total_tokens=tot_tok,
+							source=source,
+						)
+					finally:
+						if reopened:
+							frappe.destroy()
 
 			return Response(
 				sse_stream(),

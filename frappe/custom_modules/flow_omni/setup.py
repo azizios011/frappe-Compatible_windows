@@ -25,8 +25,9 @@ def get_router_base_url() -> str:
 		settings_url = frappe.db.get_single_value("Flow Omni Settings", "router_base_url")
 	if settings_url:
 		return settings_url.strip().rstrip("/")
-	port = frappe.conf.get("webserver_port") or 8000
-	return f"http://127.0.0.1:{port}/flow-omni/v1"
+	from frappe.custom_modules.flow_omni.loopback_bridge import BRIDGE_HOST, BRIDGE_PORT
+
+	return f"http://{BRIDGE_HOST}:{BRIDGE_PORT}/flow-omni/v1"
 
 
 def ensure_settings() -> None:
@@ -191,6 +192,12 @@ def ensure_default_flow_models() -> None:
 
 def after_migrate() -> None:
 	clear_module_map_cache()
+	try:
+		from frappe.custom_modules.flow_omni.loopback_bridge import ensure_bridge
+
+		ensure_bridge()
+	except Exception:
+		pass
 	seed_providers()
 	seed_combos()
 	ensure_settings()
