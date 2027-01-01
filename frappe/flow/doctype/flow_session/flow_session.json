@@ -49,12 +49,12 @@
   },
   {
    "default": "Manual",
-   "description": "How this conversation was started. Trigger sessions are hidden from the chat panel's recent list.",
+   "description": "How this conversation was started. Trigger and Agent sessions are hidden from the Chat sidebar and appear in Agent Runs.",
    "fieldname": "source",
    "fieldtype": "Select",
    "in_standard_filter": 1,
    "label": "Source",
-   "options": "Manual\nTrigger",
+   "options": "Manual\nTrigger\nAgent",
    "read_only": 1
   },
   {
@@ -140,7 +140,7 @@
    "link_fieldname": "session"
   }
  ],
- "modified": "2026-12-23 12:00:00.000000",
+ "modified": "2027-01-01 19:05:00.000000",
  "modified_by": "Administrator",
  "module": "Flow",
  "name": "Flow Session",

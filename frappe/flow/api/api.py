@@ -148,7 +148,7 @@ def list_sessions(
 	"""The user's own conversations, newest first; `query` narrows them by title, `before`
 	(the `modified` of the last row shown) continues past it."""
 	frappe.has_permission("Flow Session", "read", throw=True)
-	filters: list[Any] = [{"owner": frappe.session.user, "source": ("!=", "Trigger")}]
+	filters: list[Any] = [{"owner": frappe.session.user, "source": ("not in", ["Trigger", "Agent"])}]
 	if query and query.strip():
 		filters.append(_contains(frappe.qb.DocType("Flow Session").title, query.strip()))
 	if before:

@@ -787,3 +787,58 @@ def delete_flow_doc(doctype: str, name: str) -> dict[str, Any]:
 	if frappe.db.exists(doctype, name):
 		frappe.delete_doc(doctype, name, ignore_permissions=True)
 	return {"ok": True}
+
+@frappe.whitelist()
+def list_agent_runs(source: str = "", status: str = "", limit: int = 80) -> dict[str, Any]:
+	"""List background/tool agent runs (source in Agent/Trigger) so they stay
+	out of the Flow Chat sidebar and live under the Agent Runs tab."""
+	_require_admin()
+	sources = [source] if source in ("Agent", "Trigger") else ["Agent", "Trigger"]
+	rows = frappe.get_all(
+		"Flow Session",
+		filters={"source": ("in", sources)},
+		fields=["name", "title", "agent", "model", "source", "owner", "creation", "modified"],
+		order_by="modified desc",
+		limit_page_length=min(cint(limit) or 80, 200),
+	)
+	if not rows:
+		return {"rows": [], "total": 0}
+
+	sess_names = [r["name"] for r in rows]
+	runs = frappe.get_all(
+		"Flow Run",
+		filters={"session": ("in", sess_names)},
+		fields=["name", "session", "status", "iterations", "output", "error", "modified"],
+		order_by="modified desc",
+		limit_page_length=max(200, len(sess_names) * 3),
+	)
+	latest_by_session: dict[str, dict[str, Any]] = {}
+	for run in runs:
+		s = run.get("session")
+		if s and s not in latest_by_session:
+			latest_by_session[s] = run
+
+	out: list[dict[str, Any]] = []
+	for r in rows:
+		lat = latest_by_session.get(r["name"]) or {}
+		r_status = lat.get("status") or "Pending"
+		if status and r_status != status:
+			continue
+		out.append(
+			{
+				"session": r["name"],
+				"title": r.get("title") or r["name"],
+				"agent": r.get("agent") or "",
+				"model": r.get("model") or "",
+				"source": r.get("source") or "Agent",
+				"owner": r.get("owner") or "",
+				"modified": str(r.get("modified") or ""),
+				"run_name": lat.get("name") or "",
+				"status": r_status,
+				"iterations": cint(lat.get("iterations") or 0),
+				"output_preview": (lat.get("output") or "")[:240],
+				"error": (lat.get("error") or "")[:240],
+				"flow_url": f"/flow/{r['name']}",
+			}
+		)
+	return {"rows": out, "total": len(out)}

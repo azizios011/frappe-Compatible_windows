@@ -203,7 +203,11 @@ tbody tr:hover td { background: rgba(255,255,255,0.02); }
 		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
 		<span>Chat</span>
 	</a>
-	<a href="/flow/dashboard" class="fo-active">
+	<a href="/flow/dashboard/runs" id="fo-pill-runs" onclick="event.preventDefault();event.stopPropagation();goTab('runs');">
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+		<span>Agent Runs</span>
+	</a>
+	<a href="/flow/dashboard" class="fo-active" id="fo-pill-dashboard" onclick="event.preventDefault();event.stopPropagation();goTab('overview');">
 		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
 		<span>Dashboard</span>
 	</a>
@@ -422,6 +426,7 @@ async function renderTab(tab) {
 	try {
 		switch (tab) {
 			case "overview": return await renderOverview(root);
+			case "runs": return await renderAgentRuns(root);
 			case "providers": return await renderProviders(root);
 			case "models": return await renderFreeModels(root);
 			case "combos": return await renderCombos(root);
@@ -441,6 +446,49 @@ async function renderTab(tab) {
 	} catch (e) {
 		root.innerHTML = `<div class="card empty" style="color:var(--err)">${esc(e.message)}</div>`;
 	}
+}
+
+
+/* ==================== AGENT RUNS ==================== */
+async function renderAgentRuns(root) {
+	setHeader(
+		"Agent Runs",
+		"Background & tool-launched agent executions (hidden from Flow Chat sidebar)",
+		`<button class="btn btn-sm" onclick="renderAgentRuns(document.getElementById('content'))">Refresh</button>`
+	);
+	const d = await call("list_agent_runs", { limit: 100 }, "GET");
+	const rows = d.rows || [];
+	if (!rows.length) {
+		root.innerHTML = `<div class="card empty">No tool/agent runs yet. Runs launched from Facturation VLM or Flow Triggers will appear here instead of cluttering Flow Chat.</div>`;
+		return;
+	}
+	const statusBadge = (st) => {
+		const s = (st || "").toLowerCase();
+		if (s === "completed" || s === "done" || s === "succeeded") return `<span class="badge badge-ok">${esc(st)}</span>`;
+		if (s === "failed" || s === "error") return `<span class="badge badge-err">${esc(st)}</span>`;
+		return `<span class="badge badge-warn">${esc(st || "Running")}</span>`;
+	};
+	const trs = rows.map(r => `
+		<tr>
+			<td><strong>${esc(r.title)}</strong><div class="muted" style="font-size:11px;font-family:monospace">${esc(r.session)}</div></td>
+			<td><span class="badge">${esc(r.source)}</span></td>
+			<td>${esc(r.agent || "—")}</td>
+			<td class="muted" style="font-size:12px">${esc(r.model || "—")}</td>
+			<td>${statusBadge(r.status)}</td>
+			<td class="muted" style="font-size:12px">${esc((r.modified || "").slice(0, 16))}</td>
+			<td style="text-align:right"><a class="btn btn-sm" href="${esc(r.flow_url)}">Open Trace</a></td>
+		</tr>
+	`).join("");
+	root.innerHTML = `
+		<div class="card" style="overflow-x:auto">
+			<table class="table">
+				<thead><tr>
+					<th>Run / Title</th><th>Source</th><th>Agent</th><th>Model</th><th>Status</th><th>Updated</th><th style="text-align:right">Action</th>
+				</tr></thead>
+				<tbody>${trs}</tbody>
+			</table>
+		</div>
+	`;
 }
 
 /* ==================== OVERVIEW ==================== */
