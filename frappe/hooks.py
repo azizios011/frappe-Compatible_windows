@@ -733,8 +733,8 @@ add_to_apps_screen = [
 		"title": "Framework",
 		"route": app_home,
 		"has_permission": "frappe.permissions.check_app_permission",
-		# Sort order on the apps (desktop) screen; lower shows first. Framework is pinned last.
-		"sequence_id": 1000,
+		# Sort order on the apps (desktop) screen; lower shows first. Framework is pinned first (-1 is truthy, avoiding the `or DEFAULT_APP_SEQUENCE_ID` fallback on 0).
+		"sequence_id": -1,
 		# Fanned out behind Framework's icon on the apps screen; each opens its own route.
 		"module_icons": [
 			{"title": "Studio", "logo": "/assets/frappe/studio/studio-logo.svg", "route": "/studio"},
