@@ -13,7 +13,7 @@ import requests
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, now_datetime, today
+from frappe.utils import cint, add_days, now_datetime, today
 
 from frappe.custom_modules.flow_omni.free_catalog import (
 	FREE_MODEL_CATALOG,

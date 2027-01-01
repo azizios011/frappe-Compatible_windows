@@ -453,8 +453,7 @@ async function renderTab(tab) {
 async function renderAgentRuns(root) {
 	setHeader(
 		"Agent Runs",
-		"Background & tool-launched agent executions (hidden from Flow Chat sidebar)",
-		`<button class="btn btn-sm" onclick="renderAgentRuns(document.getElementById('content'))">Refresh</button>`
+		"Tool & background agent runs"
 	);
 	const d = await call("list_agent_runs", { limit: 100 }, "GET");
 	const rows = d.rows || [];
