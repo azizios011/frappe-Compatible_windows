@@ -103,14 +103,26 @@ def list_active_cooldowns() -> list[dict[str, Any]]:
 
 def _today_usage(provider: str | None = None) -> dict[str, int]:
 	start = f"{today()} 00:00:00"
-	filters: dict[str, Any] = {"creation": (">=", start), "status": "ok"}
 	if provider:
-		filters["resolved_provider"] = provider
-	rows = frappe.db.get_all(
-		"Flow Omni Log",
-		filters=filters,
-		fields=["count(name) as reqs", "coalesce(sum(total_tokens), 0) as tokens"],
-	)
+		rows = frappe.db.sql(
+			"""
+			SELECT COUNT(*) AS reqs, COALESCE(SUM(total_tokens), 0) AS tokens
+			FROM `tabFlow Omni Log`
+			WHERE creation >= %s AND status = 'ok' AND resolved_provider = %s
+			""",
+			(start, provider),
+			as_dict=True,
+		)
+	else:
+		rows = frappe.db.sql(
+			"""
+			SELECT COUNT(*) AS reqs, COALESCE(SUM(total_tokens), 0) AS tokens
+			FROM `tabFlow Omni Log`
+			WHERE creation >= %s AND status = 'ok'
+			""",
+			(start,),
+			as_dict=True,
+		)
 	if not rows:
 		return {"reqs": 0, "tokens": 0}
 	return {"reqs": int(rows[0].reqs or 0), "tokens": int(rows[0].tokens or 0)}
