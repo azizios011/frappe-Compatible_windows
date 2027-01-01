@@ -26,6 +26,7 @@ FLOATING_PILL_SNIPPET = """
 	font-size: 12px;
 	line-height: 1;
 	user-select: none;
+	pointer-events: auto;
 }
 #flow-omni-floating-nav a {
 	display: inline-flex;
@@ -64,11 +65,11 @@ FLOATING_PILL_SNIPPET = """
 }
 </style>
 <nav id="flow-omni-floating-nav" aria-label="Flow view switcher">
-	<a href="/flow" class="fo-active" id="fo-pill-chat">
+	<a href="/flow" class="fo-active" id="fo-pill-chat" onclick="event.preventDefault();event.stopPropagation();window.location.assign('/flow');">
 		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
 		<span>Chat</span>
 	</a>
-	<a href="/flow/dashboard" id="fo-pill-dashboard">
+	<a href="/flow/dashboard" id="fo-pill-dashboard" onclick="event.preventDefault();event.stopPropagation();window.location.assign('/flow/dashboard');">
 		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
 		<span>Dashboard</span>
 	</a>

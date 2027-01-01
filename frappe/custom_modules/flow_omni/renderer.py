@@ -4,6 +4,7 @@ the OpenAI-compatible smart router API (/flow-omni/v1/*)."""
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from urllib.parse import urlencode
 
 import frappe
@@ -14,11 +15,21 @@ from frappe.custom_modules.flow_omni.router import handle_chat_completions, hand
 
 DASHBOARD_PREFIX = "flow/dashboard"
 API_PREFIX = "flow-omni/v1"
+DASHBOARD_TEMPLATE_PATH = Path(__file__).parent / "templates" / "dashboard.html"
+
+
+def _effective_path(fallback: str | None) -> str:
+	"""Always inspect the real HTTP request path first, because website_route_rules
+	rewrites /flow/<path:app_path> -> endpoint='flow' before custom renderers run."""
+	req = getattr(frappe.local, "request", None)
+	if req is not None and getattr(req, "path", None):
+		return req.path.strip("/")
+	return (fallback or "").strip("/")
 
 
 class FlowOmniRenderer(BaseTemplatePage):
 	def can_render(self) -> bool:
-		clean = (self.path or "").strip("/")
+		clean = _effective_path(self.path)
 		return (
 			clean == DASHBOARD_PREFIX
 			or clean.startswith(f"{DASHBOARD_PREFIX}/")
@@ -27,7 +38,7 @@ class FlowOmniRenderer(BaseTemplatePage):
 		)
 
 	def render(self):
-		clean = (self.path or "").strip("/")
+		clean = _effective_path(self.path)
 		request = frappe.local.request
 
 		# OpenAI-compatible smart router endpoints
@@ -74,8 +85,9 @@ class FlowOmniRenderer(BaseTemplatePage):
 
 		tab = clean[len(DASHBOARD_PREFIX) :].strip("/") or "overview"
 		desk_theme = (frappe.get_cached_value("User", frappe.session.user, "desk_theme") or "Dark").lower()
+		template_src = DASHBOARD_TEMPLATE_PATH.read_text(encoding="utf-8")
 		html = frappe.render_template(
-			"custom_modules/flow_omni/templates/dashboard.html",
+			template_src,
 			{
 				"csrf_token": csrf_token,
 				"user": frappe.session.user,
