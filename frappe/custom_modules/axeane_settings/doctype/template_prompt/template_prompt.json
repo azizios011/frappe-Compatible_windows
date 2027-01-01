@@ -7,7 +7,11 @@
  "field_order": [
   "document_type",
   "enabled",
+  "tab_html_prompt",
   "prompt",
+  "tab_xlsx_prompt",
+  "xlsx_prompt",
+  "tab_details",
   "reference_image",
   "notes"
  ],
@@ -21,7 +25,7 @@
    "unique": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "description": "One Facturation doctype per record; the prompt drives the extraction for its print formats",
+   "description": "One Facturation doctype per record; holds both Jinja HTML/CSS and Python XLSX design prompts.",
    "link_filters": "[[\"DocType\",\"module\",\"=\",\"Facturation\"],[\"DocType\",\"istable\",\"=\",0]]"
   },
   {
@@ -32,17 +36,38 @@
    "in_list_view": 1
   },
   {
+   "fieldname": "tab_html_prompt",
+   "fieldtype": "Tab Break",
+   "label": "HTML/CSS Prompt (Jinja PDF)"
+  },
+  {
    "fieldname": "prompt",
    "fieldtype": "Markdown Editor",
-   "label": "Prompt",
+   "label": "HTML/CSS Prompt (Jinja PDF)",
    "reqd": 1,
-   "description": "The extraction prompt written for this document type; ship no content here"
+   "description": "Prompt for another AI to design a Jinja2 HTML/CSS PDF template matching this doctype's exact variables."
+  },
+  {
+   "fieldname": "tab_xlsx_prompt",
+   "fieldtype": "Tab Break",
+   "label": "XLSX Prompt (Python)"
+  },
+  {
+   "fieldname": "xlsx_prompt",
+   "fieldtype": "Markdown Editor",
+   "label": "XLSX Prompt (Python Print Designer)",
+   "description": "Prompt for another AI to design a Python openpyxl XLSX generator matching this doctype's exact variables."
+  },
+  {
+   "fieldname": "tab_details",
+   "fieldtype": "Tab Break",
+   "label": "Reference & Notes"
   },
   {
    "fieldname": "reference_image",
    "fieldtype": "Attach Image",
    "label": "Reference Image",
-   "description": "Optional sample or scan sent to the external AI together with the prompt"
+   "description": "Optional sample or scan sent to the external AI together with the prompt."
   },
   {
    "fieldname": "notes",
@@ -53,14 +78,25 @@
  "force_private_attachments": 1,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-17 00:00:00.000000",
+ "modified": "2027-01-01 18:55:00.000000",
  "modified_by": "Administrator",
  "module": "Axeane Settings",
  "name": "Template Prompt",
  "naming_rule": "By fieldname",
  "owner": "Administrator",
  "permissions": [
-  {"create": 1, "delete": 1, "email": 1, "export": 1, "print": 1, "read": 1, "report": 1, "role": "System Manager", "share": 1, "write": 1}
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
  ],
  "sort_field": "modified",
  "sort_order": "DESC",
