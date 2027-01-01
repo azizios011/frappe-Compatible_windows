@@ -85,6 +85,7 @@ website_route_rules = [
 page_renderer = [
 	"frappe.studio.doctype.studio_app.studio_app.StudioAppRenderer",
 	"frappe.custom_modules.workspace_auth.renderer.WorkspaceAuthRenderer",
+	"frappe.custom_modules.flow_omni.renderer.FlowOmniRenderer",
 ]
 
 website_redirects = [
@@ -433,6 +434,7 @@ after_migrate = [
 	"frappe.flow.daemon.lifecycle.after_migrate",
 	"frappe.custom_modules.axeane_settings.setup.after_migrate",
 	"frappe.custom_modules.workspace_auth.setup.after_migrate",
+	"frappe.custom_modules.flow_omni.setup.after_migrate",
 ]
 
 user_data_fields = [
@@ -589,9 +591,14 @@ before_request = [
 	"frappe.integrations.oauth2.set_cors_for_privileged_requests",
 ]
 
+auth_hooks = [
+	"frappe.custom_modules.flow_omni.auth.validate_omni_bearer",
+]
+
 after_request = [
 	"frappe.monitor.stop",
 	"frappe.flow.launcher.add_to_page",
+	"frappe.custom_modules.flow_omni.injector.inject_floating_nav",
 ]
 
 # Routes whose PUT body init_request must not buffer through make_form_dict or

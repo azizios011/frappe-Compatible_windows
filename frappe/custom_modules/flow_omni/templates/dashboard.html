@@ -1,0 +1,1126 @@
+<!doctype html>
+<html lang="en" data-theme="{{ 'light' if desk_theme == 'light' else 'dark' }}">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Flow Dashboard · OmniRoute</title>
+<link rel="stylesheet" href="/assets/frappe/css/fonts/inter/inter.css" />
+<link rel="icon" type="image/png" href="/assets/frappe/images/flow.png" />
+<style>
+:root {
+	--surface-base: #ffffff;
+	--surface-sidebar: #f7f7f7;
+	--surface-card: #ffffff;
+	--surface-hover: #f2f2f2;
+	--surface-active: #ececec;
+	--outline-1: #e6e6e6;
+	--outline-2: #d4d4d4;
+	--ink-1: #171717;
+	--ink-2: #525252;
+	--ink-3: #8c8c8c;
+	--accent: #fafafa;
+	--accent-bg: #171717;
+	--ok: #16a34a;
+	--ok-bg: rgba(22, 163, 74, 0.12);
+	--warn: #d97706;
+	--warn-bg: rgba(217, 119, 6, 0.12);
+	--err: #dc2626;
+	--err-bg: rgba(220, 38, 38, 0.12);
+	--info: #2563eb;
+	--info-bg: rgba(37, 99, 235, 0.12);
+	--pill-bg: rgba(255, 255, 255, 0.9);
+	--radius: 10px;
+}
+html[data-theme="dark"] {
+	--surface-base: #171717;
+	--surface-sidebar: #141414;
+	--surface-card: #1f1f1f;
+	--surface-hover: #262626;
+	--surface-active: #2e2e2e;
+	--outline-1: #262626;
+	--outline-2: #383838;
+	--ink-1: #f5f5f5;
+	--ink-2: #a3a3a3;
+	--ink-3: #737373;
+	--accent: #171717;
+	--accent-bg: #f5f5f5;
+	--ok: #4ade80;
+	--ok-bg: rgba(74, 222, 128, 0.12);
+	--warn: #fbbf24;
+	--warn-bg: rgba(251, 191, 36, 0.12);
+	--err: #f87171;
+	--err-bg: rgba(248, 113, 113, 0.12);
+	--info: #60a5fa;
+	--info-bg: rgba(96, 165, 250, 0.12);
+	--pill-bg: rgba(24, 24, 24, 0.88);
+	color-scheme: dark;
+}
+* { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--outline-2) transparent; }
+html, body { height: 100%; margin: 0; font-family: InterVariable, Inter, system-ui, -apple-system, sans-serif; background: var(--surface-base); color: var(--ink-1); font-size: 13px; -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+
+/* Floating center Chat | Dashboard pill (identical to /flow injector) */
+#flow-omni-floating-nav {
+	position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 900;
+	display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 9999px;
+	background: var(--pill-bg); border: 1px solid var(--outline-2);
+	box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28); backdrop-filter: blur(12px); font-size: 12px;
+}
+#flow-omni-floating-nav a {
+	display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 9999px;
+	color: var(--ink-2); font-weight: 500; transition: background 140ms, color 140ms;
+}
+#flow-omni-floating-nav a:hover { color: var(--ink-1); background: var(--surface-hover); }
+#flow-omni-floating-nav a.fo-active { background: var(--surface-active); color: var(--ink-1); box-shadow: 0 1px 2px rgba(0,0,0,0.3); }
+#flow-omni-floating-nav svg { width: 13px; height: 13px; }
+
+/* App shell matching Flow */
+.shell { display: flex; height: 100vh; overflow: hidden; }
+.sidebar {
+	width: 244px; flex-shrink: 0; background: var(--surface-sidebar); border-right: 1px solid var(--outline-1);
+	display: flex; flex-direction: column; overflow-y: auto; padding: 12px 10px;
+}
+.brand { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 14px; }
+.brand-l { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
+.brand-l img { width: 20px; height: 20px; border-radius: 5px; }
+.nav-group { margin-bottom: 14px; }
+.nav-group-label { font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); padding: 4px 10px 6px; }
+.nav-item {
+	display: flex; align-items: center; gap: 9px; width: 100%; padding: 7px 10px; border: 0; border-radius: 8px;
+	background: transparent; color: var(--ink-2); font: inherit; font-weight: 500; cursor: pointer; text-align: left;
+	transition: background 120ms, color 120ms;
+}
+.nav-item:hover { background: var(--surface-hover); color: var(--ink-1); }
+.nav-item.active { background: var(--surface-active); color: var(--ink-1); }
+.nav-item svg { width: 15px; height: 15px; flex-shrink: 0; opacity: 0.85; }
+.nav-item .badge-r { margin-left: auto; font-size: 10.5px; color: var(--ink-3); }
+.sidebar-foot { margin-top: auto; padding: 10px 8px 4px; border-top: 1px solid var(--outline-1); display: flex; align-items: center; justify-content: space-between; color: var(--ink-3); font-size: 11.5px; }
+
+.main { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+.topbar {
+	height: 54px; flex-shrink: 0; border-bottom: 1px solid var(--outline-1); display: flex; align-items: center;
+	justify-content: space-between; padding: 0 24px; gap: 12px;
+}
+.topbar-title { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.topbar-sub { color: var(--ink-3); font-size: 12px; margin-left: 10px; }
+.topbar-r { display: flex; align-items: center; gap: 8px; }
+.content { flex: 1; overflow-y: auto; padding: 22px 24px 60px; }
+.container { max-width: 1240px; margin: 0 auto; }
+
+/* Cards, grids, tables */
+.grid { display: grid; gap: 14px; }
+.g-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.g-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.g-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1024px) { .g-4 { grid-template-columns: repeat(2, 1fr); } .g-3 { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 720px) { .sidebar { display: none; } .g-4, .g-3, .g-2 { grid-template-columns: 1fr; } }
+
+.card { background: var(--surface-card); border: 1px solid var(--outline-1); border-radius: var(--radius); padding: 16px; }
+.card-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.card-t { font-size: 13px; font-weight: 600; }
+.card-sub { color: var(--ink-3); font-size: 12px; }
+.kpi-label { font-size: 11.5px; color: var(--ink-2); margin-bottom: 6px; }
+.kpi-val { font-size: 24px; font-weight: 650; letter-spacing: -0.02em; }
+.kpi-meta { font-size: 11.5px; color: var(--ink-3); margin-top: 4px; }
+
+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 9999px; font-size: 11px; font-weight: 500; white-space: nowrap; }
+.pill-ok { background: var(--ok-bg); color: var(--ok); }
+.pill-warn { background: var(--warn-bg); color: var(--warn); }
+.pill-err { background: var(--err-bg); color: var(--err); }
+.pill-info { background: var(--info-bg); color: var(--info); }
+.pill-muted { background: var(--surface-hover); color: var(--ink-2); }
+
+.btn {
+	display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 12px;
+	border-radius: 8px; border: 1px solid var(--outline-2); background: var(--surface-card); color: var(--ink-1);
+	font: inherit; font-size: 12px; font-weight: 500; cursor: pointer; transition: background 120ms, border-color 120ms;
+}
+.btn:hover { background: var(--surface-hover); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-primary { background: var(--accent-bg); color: var(--accent); border-color: transparent; }
+.btn-primary:hover { opacity: 0.9; background: var(--accent-bg); }
+.btn-danger { color: var(--err); border-color: rgba(248, 113, 113, 0.35); background: transparent; }
+.btn-danger:hover { background: var(--err-bg); }
+.btn-sm { padding: 4px 9px; font-size: 11.5px; border-radius: 7px; }
+.btn-icon { padding: 6px; }
+
+.input, .select, .textarea {
+	width: 100%; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--outline-2);
+	background: var(--surface-base); color: var(--ink-1); font: inherit; font-size: 12.5px; outline: none;
+}
+.input:focus, .select:focus, .textarea:focus { border-color: var(--ink-2); }
+.textarea { min-height: 92px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+.field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+.field label { font-size: 11.5px; font-weight: 500; color: var(--ink-2); }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.check-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 12.5px; color: var(--ink-1); cursor: pointer; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; }
+
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-size: 11px; font-weight: 600; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.04em; padding: 8px 10px; border-bottom: 1px solid var(--outline-1); }
+td { padding: 9px 10px; border-bottom: 1px solid var(--outline-1); vertical-align: middle; font-size: 12.5px; }
+tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: rgba(255,255,255,0.02); }
+.table-wrap { overflow-x: auto; }
+
+.toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.spacer { flex: 1; }
+.progress { height: 6px; border-radius: 99px; background: var(--surface-active); overflow: hidden; }
+.progress > div { height: 100%; background: var(--ok); border-radius: 99px; }
+
+/* Modal */
+.modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.62); z-index: 1000; display: none; align-items: center; justify-content: center; padding: 16px; }
+.modal-backdrop.open { display: flex; }
+.modal { width: 100%; max-width: 620px; max-height: 90vh; overflow-y: auto; background: var(--surface-card); border: 1px solid var(--outline-2); border-radius: 12px; padding: 20px; box-shadow: 0 24px 60px rgba(0,0,0,0.5); }
+.modal-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.modal-h h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.modal-f { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--outline-1); }
+
+/* Toast */
+#toast { position: fixed; bottom: 20px; right: 20px; z-index: 1100; display: flex; flex-direction: column; gap: 8px; }
+.toast-item { background: var(--surface-active); border: 1px solid var(--outline-2); color: var(--ink-1); padding: 9px 14px; border-radius: 9px; font-size: 12px; box-shadow: 0 8px 28px rgba(0,0,0,0.35); }
+.toast-item.ok { border-color: rgba(74,222,128,0.4); }
+.toast-item.err { border-color: rgba(248,113,113,0.45); color: var(--err); }
+
+.empty { padding: 34px 16px; text-align: center; color: var(--ink-3); font-size: 12.5px; }
+.codebox { background: var(--surface-sidebar); border: 1px solid var(--outline-1); border-radius: 8px; padding: 10px 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
+.chart-bars { display: flex; align-items: flex-end; gap: 6px; height: 132px; padding-top: 14px; }
+.chart-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; height: 100%; justify-content: flex-end; }
+.chart-bar { width: 100%; max-width: 24px; border-radius: 4px 4px 2px 2px; background: var(--ok); min-height: 2px; opacity: 0.85; transition: opacity 120ms; }
+.chart-bar.err { background: var(--err); }
+.chart-bar:hover { opacity: 1; }
+.chart-lbl { font-size: 10px; color: var(--ink-3); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-opt { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--outline-2); font-size: 11.5px; cursor: pointer; background: var(--surface-base); }
+.chip-opt.sel { background: var(--info-bg); border-color: var(--info); color: var(--info); }
+.section-gap { margin-top: 16px; }
+</style>
+</head>
+<body>
+
+<nav id="flow-omni-floating-nav" aria-label="Flow view switcher">
+	<a href="/flow">
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+		<span>Chat</span>
+	</a>
+	<a href="/flow/dashboard" class="fo-active">
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+		<span>Dashboard</span>
+	</a>
+</nav>
+
+<div class="shell">
+	<aside class="sidebar">
+		<div class="brand">
+			<div class="brand-l">
+				<img src="/assets/frappe/images/flow.png" alt="Flow" />
+				<span>Flow Omni</span>
+			</div>
+			<button class="btn btn-icon btn-sm" id="theme-toggle" title="Toggle theme" onclick="toggleTheme()">◐</button>
+		</div>
+
+		<div class="nav-group">
+			<div class="nav-group-label">Router &amp; Telemetry</div>
+			<button class="nav-item" data-tab="overview" onclick="goTab('overview')">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+				<span>Overview</span>
+			</button>
+			<button class="nav-item" data-tab="providers" onclick="goTab('providers')">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+				<span>Providers</span>
+			</button>
+			<button class="nav-item" data-tab="models" onclick="goTab('models')">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+				<span>Free Models</span>
+				<span class="badge-r" id="nav-free-count">417</span>
+			</button>
+			<button class="nav-item" data-tab="combos" onclick="goTab('combos')">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>
+				<span>Combos &amp; Routing</span>
+			</button>
+			<button class="nav-item" data-tab="logs" onclick="goTab('logs')">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+				<span>Logs &amp; Resilience</span>
+			</button>
+			<button class="nav-item" data-tab="quotas" onclick="goTab('quotas')">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+				<span>Quotas &amp; API</span>
+			</button>
+			<button class="nav-item" data-tab="playground" onclick="goTab('playground')">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+				<span>Playground</span>
+			</button>
+		</div>
+
+		<div class="nav-group">
+			<div class="nav-group-label">Flow Studio &amp; Settings</div>
+			<button class="nav-item" data-tab="flow-settings" onclick="goTab('flow-settings')">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+				<span>General Settings</span>
+			</button>
+			<button class="nav-item" data-tab="flow-agents" onclick="goTab('flow-agents')">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/></svg>
+				<span>Agents</span>
+			</button>
+			<button class="nav-item" data-tab="flow-tools" onclick="goTab('flow-tools')">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+				<span>Tools</span>
+			</button>
+			<button class="nav-item" data-tab="flow-skills" onclick="goTab('flow-skills')">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+				<span>Skills</span>
+			</button>
+			<button class="nav-item" data-tab="flow-triggers" onclick="goTab('flow-triggers')">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+				<span>Triggers</span>
+			</button>
+			<button class="nav-item" data-tab="flow-knowledge" onclick="goTab('flow-knowledge')">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+				<span>Knowledge</span>
+			</button>
+			<button class="nav-item" data-tab="flow-models" onclick="goTab('flow-models')">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 10h20"/></svg>
+				<span>Flow Models</span>
+			</button>
+			<button class="nav-item" data-tab="flow-sessions" onclick="goTab('flow-sessions')">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+				<span>Sessions &amp; Memory</span>
+			</button>
+		</div>
+
+		<div class="sidebar-foot">
+			<span>{{ full_name }}</span>
+			<a href="/desk" title="Open Framework Desk" style="color:var(--ink-2)">Desk ↗</a>
+		</div>
+	</aside>
+
+	<main class="main">
+		<header class="topbar">
+			<div style="display:flex;align-items:baseline;">
+				<div class="topbar-title" id="page-title">Overview</div>
+				<div class="topbar-sub" id="page-sub"></div>
+			</div>
+			<div class="topbar-r" id="topbar-actions">
+				<button class="btn btn-sm" onclick="refreshCurrent()">Refresh</button>
+			</div>
+		</header>
+		<section class="content">
+			<div class="container" id="view-root">
+				<div class="empty">Loading…</div>
+			</div>
+		</section>
+	</main>
+</div>
+
+<div class="modal-backdrop" id="modal-backdrop" onclick="if(event.target===this) closeModal()">
+	<div class="modal">
+		<div class="modal-h">
+			<h3 id="modal-title">Edit</h3>
+			<button class="btn btn-icon btn-sm" onclick="closeModal()">✕</button>
+		</div>
+		<div id="modal-body"></div>
+		<div class="modal-f" id="modal-foot"></div>
+	</div>
+</div>
+<div id="toast"></div>
+
+<script>
+const BOOT = {
+	csrf: {{ csrf_token | tojson }},
+	initialTab: {{ initial_tab | tojson }},
+	canAdmin: {{ can_admin | tojson }},
+	user: {{ user | tojson }},
+};
+const API = "frappe.custom_modules.flow_omni.api.";
+let CURRENT_TAB = BOOT.initialTab || "overview";
+let CACHE = {};
+
+function esc(v) {
+	return String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function fmtNum(n) {
+	n = Number(n || 0);
+	if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
+	if (n >= 1e3) return (n / 1e3).toFixed(1) + "k";
+	return String(Math.round(n));
+}
+function toast(msg, kind = "ok") {
+	const el = document.createElement("div");
+	el.className = "toast-item " + kind;
+	el.textContent = msg;
+	document.getElementById("toast").appendChild(el);
+	setTimeout(() => el.remove(), 3500);
+}
+function toggleTheme() {
+	const r = document.documentElement;
+	r.setAttribute("data-theme", r.getAttribute("data-theme") === "dark" ? "light" : "dark");
+}
+async function call(method, args = {}, httpMethod = "POST") {
+	const url = "/api/method/" + API + method;
+	const opts = { method: httpMethod, headers: { "X-Frappe-CSRF-Token": BOOT.csrf, "Accept": "application/json" } };
+	if (httpMethod === "GET") {
+		const qs = new URLSearchParams(args).toString();
+		const res = await fetch(qs ? `${url}?${qs}` : url, opts);
+		return _handleResp(res);
+	}
+	opts.headers["Content-Type"] = "application/json";
+	opts.body = JSON.stringify(args);
+	const res = await fetch(url, opts);
+	return _handleResp(res);
+}
+async function _handleResp(res) {
+	const data = await res.json().catch(() => ({}));
+	if (!res.ok || data.exc) {
+		let msg = "Request failed";
+		if (data._server_messages) {
+			try { msg = JSON.parse(JSON.parse(data._server_messages)[0]).message || msg; } catch {}
+		} else if (data.exception) {
+			msg = String(data.exception).split("\n").slice(-1)[0];
+		}
+		throw new Error(String(msg).replace(/<[^>]+>/g, ""));
+	}
+	return data.message;
+}
+function openModal(title, bodyHtml, footHtml = "") {
+	document.getElementById("modal-title").textContent = title;
+	document.getElementById("modal-body").innerHTML = bodyHtml;
+	document.getElementById("modal-foot").innerHTML = footHtml;
+	document.getElementById("modal-backdrop").classList.add("open");
+}
+function closeModal() {
+	document.getElementById("modal-backdrop").classList.remove("open");
+}
+function setHeader(title, sub = "", actionsHtml = "") {
+	document.getElementById("page-title").textContent = title;
+	document.getElementById("page-sub").textContent = sub;
+	document.getElementById("topbar-actions").innerHTML = actionsHtml + `<button class="btn btn-sm" onclick="refreshCurrent()">Refresh</button>`;
+}
+function statusPill(s) {
+	s = String(s || "").toLowerCase();
+	if (s === "ok" || s === "completed" || s === "enabled") return `<span class="pill pill-ok">${esc(s)}</span>`;
+	if (s === "cooldown" || s === "fallback" || s === "rate_limited" || s === "pending") return `<span class="pill pill-warn">${esc(s)}</span>`;
+	if (s === "error" || s === "failed" || s === "quota_exceeded") return `<span class="pill pill-err">${esc(s)}</span>`;
+	if (s === "no_key") return `<span class="pill pill-muted">no key</span>`;
+	return `<span class="pill pill-muted">${esc(s || "—")}</span>`;
+}
+function goTab(tab) {
+	CURRENT_TAB = tab;
+	history.replaceState(null, "", `/flow/dashboard/${tab === "overview" ? "" : tab}`);
+	document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+	renderTab(tab);
+}
+function refreshCurrent() { renderTab(CURRENT_TAB); }
+
+async function renderTab(tab) {
+	const root = document.getElementById("view-root");
+	if (!BOOT.canAdmin) {
+		setHeader("Access Denied", "");
+		root.innerHTML = `<div class="card empty">System Manager permission is required to access Flow Omni Dashboard.</div>`;
+		return;
+	}
+	root.innerHTML = `<div class="empty">Loading…</div>`;
+	try {
+		switch (tab) {
+			case "overview": return await renderOverview(root);
+			case "providers": return await renderProviders(root);
+			case "models": return await renderFreeModels(root);
+			case "combos": return await renderCombos(root);
+			case "logs": return await renderLogs(root);
+			case "quotas": return await renderQuotas(root);
+			case "playground": return await renderPlayground(root);
+			case "flow-settings": return await renderFlowSettings(root);
+			case "flow-agents": return await renderFlowCrud(root, "Flow Agent", "Agents");
+			case "flow-tools": return await renderFlowCrud(root, "Flow Tool", "Tools");
+			case "flow-skills": return await renderFlowCrud(root, "Flow Skill", "Skills");
+			case "flow-triggers": return await renderFlowCrud(root, "Flow Trigger", "Triggers");
+			case "flow-knowledge": return await renderFlowKnowledge(root);
+			case "flow-models": return await renderFlowModels(root);
+			case "flow-sessions": return await renderFlowSessions(root);
+			default: return await renderOverview(root);
+		}
+	} catch (e) {
+		root.innerHTML = `<div class="card empty" style="color:var(--err)">${esc(e.message)}</div>`;
+	}
+}
+
+/* ==================== OVERVIEW ==================== */
+async function renderOverview(root) {
+	setHeader("Overview", "Smart routing, free-tier savings & Flow health", `<button class="btn btn-primary btn-sm" onclick="goTab('providers')">+ Connect Free Provider</button>`);
+	const d = await call("get_overview", {}, "GET");
+	const k = d.kpis;
+	document.getElementById("nav-free-count").textContent = k.free_catalog_count;
+	const maxDay = Math.max(1, ...d.daily_series.map(x => x.ok + x.err));
+	const bars = d.daily_series.map(x => {
+		const okH = Math.round((x.ok / maxDay) * 100);
+		const errH = Math.round((x.err / maxDay) * 100);
+		return `<div class="chart-col" title="${x.date}: ${x.ok} ok, ${x.err} err, ${fmtNum(x.tokens)} tokens">
+			${errH ? `<div class="chart-bar err" style="height:${Math.max(3, errH)}%"></div>` : ""}
+			<div class="chart-bar" style="height:${okH ? Math.max(4, okH) : 2}%;${okH ? "" : "opacity:0.15"}"></div>
+			<div class="chart-lbl">${x.date.slice(8)}</div>
+		</div>`;
+	}).join("");
+
+	const topo = d.providers_topology.map(p => `
+		<div style="display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--outline-1);border-radius:8px;background:var(--surface-base);">
+			<span style="width:7px;height:7px;border-radius:99px;background:${p.enabled ? (p.last_status==='ok'?'var(--ok)':p.last_status==='error'||p.last_status==='cooldown'?'var(--warn)':'var(--ink-3)') : 'var(--outline-2)'}"></span>
+			<span style="font-weight:500;">${esc(p.display_name)}</span>
+			${p.is_free_tier ? `<span class="pill pill-ok">free</span>` : `<span class="pill pill-muted">paid</span>`}
+			<span class="spacer"></span>
+			<span style="color:var(--ink-3);font-size:11px;">${p.enabled ? esc(p.last_status) : "off"}</span>
+		</div>
+	`).join("");
+
+	const recentRows = d.recent_logs.length ? d.recent_logs.map(r => `
+		<tr>
+			<td class="mono">${esc(String(r.creation || "").slice(11, 19))}</td>
+			<td>${esc(r.resolved_provider)}</td>
+			<td class="mono">${esc(r.resolved_model)}</td>
+			<td>${statusPill(r.status)} ${r.is_free ? `<span class="pill pill-ok">free</span>` : ""}</td>
+			<td>${r.latency_ms ? r.latency_ms + " ms" : "—"}</td>
+			<td>${fmtNum(r.total_tokens)}</td>
+		</tr>
+	`).join("") : `<tr><td colspan="6" class="empty">No router calls yet. Connect a free provider key or run Playground to test!</td></tr>`;
+
+	root.innerHTML = `
+		<div class="card" style="margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+			<div>
+				<div style="font-weight:600;margin-bottom:3px;">Flow Omni Router is ${d.router_enabled ? '<span style="color:var(--ok)">active</span>' : '<span style="color:var(--err)">disabled</span>'}</div>
+				<div class="card-sub">OpenAI-compatible endpoint: <span class="mono">${esc(d.router_base_url)}</span> · Default model in Flow: <span class="mono">${esc(d.default_model || "not set")}</span></div>
+			</div>
+			<div style="display:flex;gap:8px;">
+				<button class="btn btn-sm" onclick="goTab('models')">Browse ${k.free_catalog_count} Free Models</button>
+				<button class="btn btn-sm" onclick="goTab('combos')">Configure Combos</button>
+			</div>
+		</div>
+
+		<div class="grid g-4">
+			<div class="card"><div class="kpi-label">Requests (14d)</div><div class="kpi-val">${fmtNum(k.total_requests)}</div><div class="kpi-meta">${k.success_rate}% success · ${k.fallback_requests} fallbacks</div></div>
+			<div class="card"><div class="kpi-label">Tokens Processed</div><div class="kpi-val">${fmtNum(k.total_tokens)}</div><div class="kpi-meta">${k.free_requests} free calls · ${k.avg_latency_ms} ms avg</div></div>
+			<div class="card"><div class="kpi-label">Estimated Free Savings</div><div class="kpi-val" style="color:var(--ok)">$${k.saved_cost.toFixed(4)}</div><div class="kpi-meta">Paid equiv: $${k.paid_cost.toFixed(4)}</div></div>
+			<div class="card"><div class="kpi-label">Active Setup</div><div class="kpi-val">${k.active_providers} / ${d.providers_topology.length}</div><div class="kpi-meta">${k.active_combos} combos · ${d.flow_counts.models} Flow models</div></div>
+		</div>
+
+		<div class="grid g-4 section-gap">
+			<div class="card" style="cursor:pointer" onclick="goTab('flow-agents')"><div class="kpi-label">Flow Agents</div><div class="kpi-val" style="font-size:20px">${d.flow_counts.agents}</div></div>
+			<div class="card" style="cursor:pointer" onclick="goTab('flow-tools')"><div class="kpi-label">Flow Tools</div><div class="kpi-val" style="font-size:20px">${d.flow_counts.tools}</div></div>
+			<div class="card" style="cursor:pointer" onclick="goTab('flow-skills')"><div class="kpi-label">Flow Skills</div><div class="kpi-val" style="font-size:20px">${d.flow_counts.skills}</div></div>
+			<div class="card" style="cursor:pointer" onclick="goTab('flow-sessions')"><div class="kpi-label">Flow Sessions</div><div class="kpi-val" style="font-size:20px">${d.flow_counts.sessions}</div></div>
+		</div>
+
+		<div class="grid g-2 section-gap">
+			<div class="card">
+				<div class="card-h"><div class="card-t">Traffic (Last 14 Days)</div><span class="card-sub">Green: OK · Red: Error</span></div>
+				<div class="chart-bars">${bars}</div>
+			</div>
+			<div class="card">
+				<div class="card-h"><div class="card-t">Provider Topology</div><span class="card-sub">${d.cooldowns.length} active cooldown(s)</span></div>
+				<div class="grid g-2" style="gap:8px;max-height:145px;overflow-y:auto;">${topo}</div>
+			</div>
+		</div>
+
+		<div class="card section-gap">
+			<div class="card-h"><div class="card-t">Recent Router Activity</div><button class="btn btn-sm" onclick="goTab('logs')">View All Logs</button></div>
+			<div class="table-wrap"><table><thead><tr><th>Time</th><th>Provider</th><th>Model</th><th>Status</th><th>Latency</th><th>Tokens</th></tr></thead><tbody>${recentRows}</tbody></table></div>
+		</div>
+	`;
+}
+
+/* ==================== PROVIDERS ==================== */
+async function renderProviders(root) {
+	setHeader("Providers", "Connect free-tier, local, or OpenAI-compatible APIs", `<button class="btn btn-primary btn-sm" onclick="openProviderModal()">+ Add Custom Provider</button>`);
+	const rows = await call("get_providers", {}, "GET");
+	CACHE.providers = rows;
+	const html = rows.map(p => `
+		<div class="card" style="display:flex;flex-direction:column;gap:10px;">
+			<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+				<div>
+					<div style="font-weight:600;display:flex;align-items:center;gap:6px;">
+						${esc(p.display_name)}
+						${p.is_free_tier ? `<span class="pill pill-ok">free</span>` : `<span class="pill pill-muted">paid</span>`}
+					</div>
+					<div class="mono" style="color:var(--ink-3);margin-top:2px;">${esc(p.provider_key)} · ${esc(p.base_url)}</div>
+				</div>
+				${statusPill(p.enabled ? p.last_status : "off")}
+			</div>
+			<div style="color:var(--ink-2);font-size:12px;min-height:32px;">${esc(p.free_note || "")}</div>
+			<div style="display:flex;gap:12px;font-size:11.5px;color:var(--ink-3);">
+				<span>Key: <b style="color:var(--ink-1)">${p.auth_type==='none'?'Not needed':(p.has_api_key?'Saved':'Missing')}</b></span>
+				<span>Today: <b style="color:var(--ink-1)">${p.today_requests}</b> req</span>
+				<span>Priority: <b style="color:var(--ink-1)">${p.priority}</b></span>
+			</div>
+			${p.last_error ? `<div class="mono" style="color:var(--err);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.last_error)}</div>` : ""}
+			<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:6px;border-top:1px solid var(--outline-1);">
+				<button class="btn btn-sm btn-primary" onclick="openProviderModal('${esc(p.name)}')">Configure</button>
+				<button class="btn btn-sm" onclick="testProvider('${esc(p.name)}')">Test</button>
+				<button class="btn btn-sm" onclick="syncProviderModels('${esc(p.name)}')">Sync Models</button>
+				${p.signup_url ? `<a class="btn btn-sm" href="${esc(p.signup_url)}" target="_blank" rel="noopener">Get Key ↗</a>` : ""}
+			</div>
+		</div>
+	`).join("");
+	root.innerHTML = `<div class="grid g-3">${html}</div>`;
+}
+
+function openProviderModal(name = "") {
+	const p = (CACHE.providers || []).find(x => x.name === name) || { provider_key:"", display_name:"", base_url:"https://", auth_type:"api_key", is_free_tier:1, enabled:1, priority:100, weight:1, daily_request_limit:0, daily_token_limit:0 };
+	openModal(name ? `Configure ${p.display_name}` : "Add Custom Provider", `
+		<div class="field-row">
+			<div class="field"><label>Provider Key</label><input class="input mono" id="pv-key" value="${esc(p.provider_key)}" ${name?"readonly":""} placeholder="e.g. my-proxy" /></div>
+			<div class="field"><label>Display Name</label><input class="input" id="pv-name" value="${esc(p.display_name)}" placeholder="My Proxy" /></div>
+		</div>
+		<div class="field"><label>OpenAI-compatible Base URL</label><input class="input mono" id="pv-url" value="${esc(p.base_url)}" placeholder="https://api.example.com/v1" /></div>
+		<div class="field-row">
+			<div class="field"><label>Auth Type</label><select class="select" id="pv-auth"><option value="api_key" ${p.auth_type==="api_key"?"selected":""}>API Key (Bearer)</option><option value="none" ${p.auth_type==="none"?"selected":""}>None (Local / Free)</option></select></div>
+			<div class="field"><label>API Key ${p.has_api_key ? '(leave blank to keep current)' : ''}</label><input class="input mono" type="password" id="pv-apikey" placeholder="sk-..." /></div>
+		</div>
+		<div class="field-row">
+			<div class="field"><label>Priority (lower = tried first)</label><input class="input" type="number" id="pv-prio" value="${p.priority ?? 100}" /></div>
+			<div class="field"><label>Weight</label><input class="input" type="number" id="pv-wt" value="${p.weight ?? 1}" /></div>
+		</div>
+		<div class="field-row">
+			<div class="field"><label>Daily Request Limit (0=∞)</label><input class="input" type="number" id="pv-drl" value="${p.daily_request_limit ?? 0}" /></div>
+			<div class="field"><label>Daily Token Limit (0=∞)</label><input class="input" type="number" id="pv-dtl" value="${p.daily_token_limit ?? 0}" /></div>
+		</div>
+		<label class="check-row"><input type="checkbox" id="pv-en" ${p.enabled?"checked":""} /> Enable provider in smart router</label>
+		<label class="check-row"><input type="checkbox" id="pv-free" ${p.is_free_tier?"checked":""} /> Mark as free-tier provider</label>
+	`, `
+		${name ? `<button class="btn btn-danger btn-sm" style="margin-right:auto" onclick="deleteProvider('${esc(name)}')">Delete</button>` : ""}
+		<button class="btn" onclick="closeModal()">Cancel</button>
+		<button class="btn btn-primary" onclick="saveProvider()">Save Provider</button>
+	`);
+}
+
+async function saveProvider() {
+	try {
+		await call("save_provider", { data: {
+			provider_key: document.getElementById("pv-key").value.trim(),
+			display_name: document.getElementById("pv-name").value.trim(),
+			base_url: document.getElementById("pv-url").value.trim(),
+			auth_type: document.getElementById("pv-auth").value,
+			api_key: document.getElementById("pv-apikey").value.trim(),
+			priority: Number(document.getElementById("pv-prio").value || 100),
+			weight: Number(document.getElementById("pv-wt").value || 1),
+			daily_request_limit: Number(document.getElementById("pv-drl").value || 0),
+			daily_token_limit: Number(document.getElementById("pv-dtl").value || 0),
+			enabled: document.getElementById("pv-en").checked ? 1 : 0,
+			is_free_tier: document.getElementById("pv-free").checked ? 1 : 0,
+		}});
+		closeModal(); toast("Provider saved"); renderProviders(document.getElementById("view-root"));
+	} catch (e) { toast(e.message, "err"); }
+}
+async function deleteProvider(name) {
+	if (!confirm(`Delete provider "${name}"?`)) return;
+	await call("delete_provider", { name }); closeModal(); toast("Deleted"); renderProviders(document.getElementById("view-root"));
+}
+async function testProvider(name) {
+	toast(`Testing ${name}…`);
+	try {
+		const res = await call("test_provider", { name });
+		if (res.ok) toast(`${name}: OK (${res.latency_ms} ms, ${res.model_count} models)`);
+		else toast(`${name} failed: ${res.error}`, "err");
+		renderProviders(document.getElementById("view-root"));
+	} catch (e) { toast(e.message, "err"); }
+}
+async function syncProviderModels(name) {
+	toast(`Fetching models from ${name}…`);
+	try {
+		const res = await call("sync_provider_models", { name }, "GET");
+		const rows = (res.models || []).map(m => `
+			<tr>
+				<td class="mono">${esc(m.model_id)}</td>
+				<td>${m.is_free ? `<span class="pill pill-ok">free</span>` : `<span class="pill pill-muted">paid</span>`}</td>
+				<td style="text-align:right"><button class="btn btn-sm" onclick="enableModel('${esc(name)}','${esc(m.model_id)}','${esc(m.name)}',0)">Enable in Flow</button></td>
+			</tr>
+		`).join("");
+		openModal(`${name} · Live Models (${res.models.length})`, `<div class="table-wrap" style="max-height:55vh;overflow-y:auto;"><table><thead><tr><th>Model ID</th><th>Tier</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`, `<button class="btn" onclick="closeModal()">Close</button>`);
+	} catch (e) { toast(e.message, "err"); }
+}
+
+/* ==================== FREE MODELS CATALOG ==================== */
+async function renderFreeModels(root) {
+	setHeader("Free Models Catalog", "Ported from OmniRoute reference data + live OpenRouter sync", `<button class="btn btn-primary btn-sm" onclick="fetchOpenRouterFree()">↻ Fetch Live OpenRouter :free</button>`);
+	const d = await call("get_free_catalog", {}, "GET");
+	CACHE.catalog = d;
+	const provOpts = d.providers.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join("");
+	root.innerHTML = `
+		<div class="toolbar">
+			<input class="input" id="cat-q" style="max-width:300px" placeholder="Search free models…" oninput="filterCatalog()" />
+			<select class="select" id="cat-p" style="max-width:200px" onchange="filterCatalog()"><option value="">All providers (${d.providers.length})</option>${provOpts}</select>
+			<span class="spacer"></span>
+			<span class="card-sub" id="cat-count">${d.total} models</span>
+		</div>
+		<div class="card"><div class="table-wrap"><table><thead><tr><th>Model</th><th>Provider</th><th>Type</th><th>Monthly Quota</th><th>Flow Status</th><th style="text-align:right">Actions</th></tr></thead><tbody id="cat-tbody"></tbody></table></div></div>
+	`;
+	filterCatalog();
+}
+function renderCatalogRows(items) {
+	document.getElementById("cat-count").textContent = `${items.length} shown`;
+	document.getElementById("cat-tbody").innerHTML = items.length ? items.map(m => `
+		<tr>
+			<td><div style="font-weight:500">${esc(m.display_name)}</div><div class="mono" style="color:var(--ink-3)">${esc(m.model_id)}</div></td>
+			<td><span class="pill pill-muted">${esc(m.provider)}</span></td>
+			<td><span class="pill pill-ok">${esc(m.free_type || "free")}</span></td>
+			<td>${m.monthly_tokens ? fmtNum(m.monthly_tokens) : "Uncapped / RL"}</td>
+			<td>${m.enabled_in_flow ? `<span class="pill pill-ok">Enabled</span>` : `<span class="pill pill-muted">Not added</span>`}</td>
+			<td style="text-align:right;white-space:nowrap;">
+				<button class="btn btn-sm" onclick="enableModel('${esc(m.provider)}','${esc(m.model_id)}','${esc(m.display_name)}',0)">Enable</button>
+				<button class="btn btn-sm btn-primary" onclick="enableModel('${esc(m.provider)}','${esc(m.model_id)}','${esc(m.display_name)}',1)">Set Default</button>
+			</td>
+		</tr>
+	`).join("") : `<tr><td colspan="6" class="empty">No matching models.</td></tr>`;
+}
+async function filterCatalog() {
+	const q = document.getElementById("cat-q").value;
+	const p = document.getElementById("cat-p").value;
+	const d = await call("get_free_catalog", { query: q, provider: p }, "GET");
+	renderCatalogRows(d.items);
+}
+async function fetchOpenRouterFree() {
+	toast("Fetching live free models from OpenRouter…");
+	try {
+		const res = await call("fetch_openrouter_free_models", {}, "GET");
+		renderCatalogRows(res.items);
+		toast(`Loaded ${res.total} live free models from OpenRouter`);
+	} catch (e) { toast(e.message, "err"); }
+}
+async function enableModel(provider, model_id, display_name, set_default) {
+	try {
+		const res = await call("enable_model_in_flow", { provider, model_id, display_name, set_default });
+		toast(set_default ? `Enabled & set default: ${res.name}` : `Enabled in Flow: ${res.name}`);
+		if (CURRENT_TAB === "models") filterCatalog();
+	} catch (e) { toast(e.message, "err"); }
+}
+
+/* ==================== COMBOS & ROUTING ==================== */
+async function renderCombos(root) {
+	setHeader("Combos & Smart Routing", "Fallback chains with OmniRoute routing strategies", `<button class="btn btn-primary btn-sm" onclick="openComboModal()">+ New Combo</button>`);
+	const d = await call("get_combos", {}, "GET");
+	CACHE.combos = d.combos;
+	CACHE.strategies = d.strategies;
+	const cards = d.combos.map(c => `
+		<div class="card">
+			<div class="card-h">
+				<div>
+					<div class="card-t">${esc(c.display_name || c.combo_name)}</div>
+					<div class="mono" style="color:var(--ink-3)">omnirouter/${esc(c.combo_name)}</div>
+				</div>
+				<div style="display:flex;gap:6px;align-items:center;">
+					<span class="pill pill-info">${esc(c.strategy)}</span>
+					${c.enabled ? `<span class="pill pill-ok">on</span>` : `<span class="pill pill-muted">off</span>`}
+				</div>
+			</div>
+			<div style="color:var(--ink-2);font-size:12px;margin-bottom:10px;">${esc(c.description || "")}</div>
+			<div style="display:flex;flex-direction:column;gap:5px;margin-bottom:12px;">
+				${(c.targets || []).map((t, i) => `
+					<div style="display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:7px;background:var(--surface-base);border:1px solid var(--outline-1);font-size:12px;">
+						<span style="color:var(--ink-3);width:18px">#${i+1}</span>
+						<span class="pill pill-muted">${esc(t.provider)}</span>
+						<span class="mono" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(t.model_id)}</span>
+						<span style="color:var(--ink-3);font-size:11px;">w:${t.weight||1}</span>
+					</div>
+				`).join("")}
+			</div>
+			<div style="display:flex;gap:8px;padding-top:8px;border-top:1px solid var(--outline-1);">
+				<button class="btn btn-sm btn-primary" onclick="useComboDefault('${esc(c.combo_name)}')">Use as Flow Default</button>
+				<button class="btn btn-sm" onclick="openComboModal('${esc(c.combo_name)}')">Edit</button>
+				<button class="btn btn-sm btn-danger" style="margin-left:auto" onclick="deleteCombo('${esc(c.combo_name)}')">Delete</button>
+			</div>
+		</div>
+	`).join("");
+	const stratInfo = d.strategies.map(s => `<div style="padding:8px 10px;border:1px solid var(--outline-1);border-radius:8px;background:var(--surface-base);"><b style="font-size:12px">${esc(s.label)}</b><div style="color:var(--ink-3);font-size:11.5px;margin-top:2px;">${esc(s.description)}</div></div>`).join("");
+	root.innerHTML = `<div class="grid g-2">${cards}</div><div class="card section-gap"><div class="card-h"><div class="card-t">Supported Routing Strategies</div></div><div class="grid g-3" style="gap:8px">${stratInfo}</div></div>`;
+}
+function openComboModal(name = "") {
+	const c = (CACHE.combos || []).find(x => x.combo_name === name) || { combo_name:"", display_name:"", strategy:"priority", enabled:1, auto_fallback_free:1, description:"", targets:[{provider:"openrouter", model_id:"deepseek/deepseek-r1:free", weight:1, enabled:true}] };
+	const stratOpts = (CACHE.strategies || []).map(s => `<option value="${esc(s.value)}" ${c.strategy===s.value?"selected":""}>${esc(s.label)}</option>`).join("");
+	openModal(name ? `Edit Combo: ${name}` : "New Routing Combo", `
+		<div class="field-row">
+			<div class="field"><label>Combo Slug</label><input class="input mono" id="cb-key" value="${esc(c.combo_name)}" ${name?"readonly":""} placeholder="coding-free" /></div>
+			<div class="field"><label>Display Name</label><input class="input" id="cb-name" value="${esc(c.display_name)}" placeholder="Coding Free" /></div>
+		</div>
+		<div class="field-row">
+			<div class="field"><label>Routing Strategy</label><select class="select" id="cb-strat">${stratOpts}</select></div>
+			<div class="field"><label>Options</label><label class="check-row" style="margin-top:6px"><input type="checkbox" id="cb-en" ${c.enabled?"checked":""}/> Enabled</label></div>
+		</div>
+		<div class="field"><label>Description</label><input class="input" id="cb-desc" value="${esc(c.description)}" /></div>
+		<div class="field"><label>Targets JSON (ordered fallback chain)</label><textarea class="textarea" id="cb-targets" style="min-height:170px">${esc(JSON.stringify(c.targets || [], null, 2))}</textarea></div>
+		<label class="check-row"><input type="checkbox" id="cb-fb" ${c.auto_fallback_free?"checked":""}/> Auto-fallback to default free combo if all targets fail</label>
+	`, `<button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveCombo()">Save Combo</button>`);
+}
+async function saveCombo() {
+	try {
+		const targets = JSON.parse(document.getElementById("cb-targets").value || "[]");
+		await call("save_combo", { data: {
+			combo_name: document.getElementById("cb-key").value.trim(),
+			display_name: document.getElementById("cb-name").value.trim(),
+			strategy: document.getElementById("cb-strat").value,
+			description: document.getElementById("cb-desc").value.trim(),
+			enabled: document.getElementById("cb-en").checked ? 1 : 0,
+			auto_fallback_free: document.getElementById("cb-fb").checked ? 1 : 0,
+			targets,
+		}});
+		closeModal(); toast("Combo saved & synced to Flow Models"); renderCombos(document.getElementById("view-root"));
+	} catch (e) { toast(e.message, "err"); }
+}
+async function deleteCombo(name) {
+	if (!confirm(`Delete combo "${name}"?`)) return;
+	await call("delete_combo", { name }); toast("Deleted"); renderCombos(document.getElementById("view-root"));
+}
+async function useComboDefault(combo_name) {
+	try {
+		const res = await call("use_combo_as_default", { combo_name });
+		toast(`Flow default model set to ${res.flow_model}`);
+	} catch (e) { toast(e.message, "err"); }
+}
+
+/* ==================== LOGS & RESILIENCE ==================== */
+async function renderLogs(root) {
+	setHeader("Logs & Resilience", "Call logs, circuit-breaker cooldowns & exports", `
+		<button class="btn btn-sm" onclick="exportLogs('csv')">Export CSV</button>
+		<button class="btn btn-sm" onclick="exportLogs('json')">Export JSON</button>
+		<button class="btn btn-danger btn-sm" onclick="clearLogs()">Clear Logs</button>
+	`);
+	const [logs, res] = await Promise.all([call("get_logs", { limit: 150 }, "GET"), call("get_resilience", {}, "GET")]);
+	const cdHtml = res.cooldowns.length ? res.cooldowns.map(c => `
+		<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--outline-1);border-radius:8px;background:var(--surface-base);">
+			${statusPill("cooldown")}
+			<span class="mono">${esc(c.provider)}/${esc(c.model_id)}</span>
+			<span style="color:var(--ink-3);font-size:11.5px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(c.reason)}</span>
+			<span><b>${c.remaining_seconds}s</b></span>
+			<button class="btn btn-sm" onclick="resetCooldown('${esc(c.provider)}','${esc(c.model_id)}')">Reset</button>
+		</div>
+	`).join("") : `<div class="card-sub">All targets healthy — no active cooldowns.</div>`;
+
+	const rows = logs.length ? logs.map(l => `
+		<tr>
+			<td class="mono">${esc(String(l.creation||"").slice(5,19))}</td>
+			<td>${esc(l.resolved_provider)}</td>
+			<td class="mono">${esc(l.resolved_model)}</td>
+			<td>${statusPill(l.status)} ${l.http_status?`<span class="card-sub">${l.http_status}</span>`:""}</td>
+			<td>#${l.attempt||1}</td>
+			<td>${l.latency_ms||0}ms</td>
+			<td>${fmtNum(l.total_tokens)}</td>
+			<td style="color:var(--ok)">$${Number(l.saved_cost||0).toFixed(5)}</td>
+			<td class="mono" style="color:var(--err);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(l.error_message)}">${esc(l.error_message||"")}</td>
+		</tr>
+	`).join("") : `<tr><td colspan="9" class="empty">No logs recorded yet.</td></tr>`;
+
+	root.innerHTML = `
+		<div class="card" style="margin-bottom:14px;">
+			<div class="card-h"><div class="card-t">Active Cooldowns (Circuit Breaker)</div><button class="btn btn-sm" onclick="resetCooldown('','')">Reset All</button></div>
+			<div style="display:flex;flex-direction:column;gap:8px;">${cdHtml}</div>
+		</div>
+		<div class="card"><div class="table-wrap"><table><thead><tr><th>Time</th><th>Provider</th><th>Model</th><th>Status</th><th>Try</th><th>Latency</th><th>Tokens</th><th>Saved</th><th>Error</th></tr></thead><tbody>${rows}</tbody></table></div></div>
+	`;
+}
+async function resetCooldown(provider, model_id) {
+	await call("reset_cooldown", { provider, model_id }); toast("Cooldown cleared"); renderLogs(document.getElementById("view-root"));
+}
+async function exportLogs(fmt) {
+	const res = await call("export_logs", { fmt }, "GET");
+	const blob = new Blob([res.content], { type: res.content_type });
+	const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = res.filename; a.click();
+}
+async function clearLogs() {
+	if (!confirm("Clear all Flow Omni logs?")) return;
+	await call("clear_logs", {}); toast("Logs cleared"); renderLogs(document.getElementById("view-root"));
+}
+
+/* ==================== QUOTAS & ROUTER API ==================== */
+async function renderQuotas(root) {
+	setHeader("Quotas & Router API", "Endpoint credentials, rate caps & failover policy", `<button class="btn btn-primary btn-sm" onclick="saveRouterSettings()">Save Settings</button>`);
+	const d = await call("get_quotas_and_settings", {}, "GET");
+	const s = d.settings;
+	const g = d.global_usage_today;
+	const reqPct = s.daily_request_limit > 0 ? Math.min(100, Math.round((g.reqs / s.daily_request_limit) * 100)) : 0;
+	const tokPct = s.daily_token_limit > 0 ? Math.min(100, Math.round((g.tokens / s.daily_token_limit) * 100)) : 0;
+	const curl = `curl ${s.effective_base_url}/chat/completions \\\n  -H "Authorization: Bearer ${s.router_api_key}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"free-auto","messages":[{"role":"user","content":"Hello!"}]}'`;
+	root.innerHTML = `
+		<div class="grid g-2">
+			<div class="card">
+				<div class="card-h"><div class="card-t">Router Configuration</div></div>
+				<label class="check-row"><input type="checkbox" id="rs-en" ${s.enabled?"checked":""}/> Enable OmniRoute Smart Router</label>
+				<label class="check-row"><input type="checkbox" id="rs-fb" ${s.auto_fallback_free?"checked":""}/> Auto-fallback to free combo on error / 429</label>
+				<label class="check-row"><input type="checkbox" id="rs-la" ${s.allow_local_no_auth?"checked":""}/> Allow loopback (127.0.0.1) without key</label>
+				<label class="check-row"><input type="checkbox" id="rs-lg" ${s.log_requests?"checked":""}/> Log all router requests</label>
+				<div class="field-row">
+					<div class="field"><label>Base Cooldown (sec)</label><input class="input" type="number" id="rs-cd" value="${s.cooldown_seconds}" /></div>
+					<div class="field"><label>Max Retries</label><input class="input" type="number" id="rs-mr" value="${s.max_retries}" /></div>
+				</div>
+				<div class="field-row">
+					<div class="field"><label>Global Daily Request Limit (0=∞)</label><input class="input" type="number" id="rs-drl" value="${s.daily_request_limit}" /></div>
+					<div class="field"><label>Global Daily Token Limit (0=∞)</label><input class="input" type="number" id="rs-dtl" value="${s.daily_token_limit}" /></div>
+				</div>
+				<div class="field"><label>Router Base URL Override (optional)</label><input class="input mono" id="rs-url" value="${esc(s.router_base_url)}" placeholder="${esc(s.effective_base_url)}" /></div>
+				<div class="field"><label>Default Fallback Combo</label><input class="input mono" id="rs-dc" value="${esc(s.default_combo)}" /></div>
+			</div>
+			<div class="card">
+				<div class="card-h"><div class="card-t">OpenAI-Compatible Endpoint</div><button class="btn btn-sm" onclick="regenKey()">Rotate Key</button></div>
+				<div class="field"><label>Base URL</label><div class="codebox">${esc(s.effective_base_url)}</div></div>
+				<div class="field"><label>Router API Key</label><div class="codebox" id="rs-key-box">${esc(s.router_api_key)}</div></div>
+				<div class="field"><label>Example cURL</label><div class="codebox">${esc(curl)}</div></div>
+				<div style="margin-top:16px;">
+					<div class="kpi-label">Today's Global Requests: ${g.reqs} / ${s.daily_request_limit || '∞'}</div>
+					<div class="progress"><div style="width:${s.daily_request_limit?reqPct:10}%"></div></div>
+					<div class="kpi-label" style="margin-top:10px;">Today's Global Tokens: ${fmtNum(g.tokens)} / ${s.daily_token_limit ? fmtNum(s.daily_token_limit) : '∞'}</div>
+					<div class="progress"><div style="width:${s.daily_token_limit?tokPct:10}%"></div></div>
+				</div>
+			</div>
+		</div>
+	`;
+}
+async function saveRouterSettings() {
+	try {
+		await call("save_router_settings", { data: {
+			enabled: document.getElementById("rs-en").checked?1:0,
+			auto_fallback_free: document.getElementById("rs-fb").checked?1:0,
+			allow_local_no_auth: document.getElementById("rs-la").checked?1:0,
+			log_requests: document.getElementById("rs-lg").checked?1:0,
+			cooldown_seconds: Number(document.getElementById("rs-cd").value||60),
+			max_retries: Number(document.getElementById("rs-mr").value||3),
+			daily_request_limit: Number(document.getElementById("rs-drl").value||0),
+			daily_token_limit: Number(document.getElementById("rs-dtl").value||0),
+			router_base_url: document.getElementById("rs-url").value.trim(),
+			default_combo: document.getElementById("rs-dc").value.trim(),
+		}});
+		toast("Router settings saved & synced to Flow");
+	} catch (e) { toast(e.message, "err"); }
+}
+async function regenKey() {
+	if (!confirm("Rotate Router API Key? Flow Provider will be updated automatically.")) return;
+	const res = await call("regenerate_api_key", {});
+	document.getElementById("rs-key-box").textContent = res.router_api_key;
+	toast("API key rotated");
+}
+
+/* ==================== PLAYGROUND ==================== */
+async function renderPlayground(root) {
+	setHeader("Playground", "Test any combo or free model before using it in Flow");
+	const d = await call("get_combos", {}, "GET");
+	const opts = d.combos.map(c => `<option value="${esc(c.combo_name)}">${esc(c.combo_name)} (${esc(c.strategy)})</option>`).join("");
+	root.innerHTML = `
+		<div class="grid g-2">
+			<div class="card">
+				<div class="field"><label>Model or Combo</label><input class="input mono" id="pg-model" list="pg-list" value="free-auto" /><datalist id="pg-list">${opts}</datalist></div>
+				<div class="field"><label>System Prompt (optional)</label><textarea class="textarea" id="pg-sys" style="min-height:60px;font-family:inherit" placeholder="You are a helpful assistant."></textarea></div>
+				<div class="field"><label>Prompt</label><textarea class="textarea" id="pg-prompt" style="min-height:130px;font-family:inherit">Say hello in one sentence and tell me which model you are.</textarea></div>
+				<div class="field-row">
+					<div class="field"><label>Temperature</label><input class="input" type="number" step="0.1" id="pg-temp" value="0.7" /></div>
+					<div class="field"><label>Max Tokens</label><input class="input" type="number" id="pg-max" value="512" /></div>
+				</div>
+				<button class="btn btn-primary" id="pg-run" onclick="runPlayground()">▶ Send Request</button>
+			</div>
+			<div class="card">
+				<div class="card-h"><div class="card-t">Response</div><span class="card-sub" id="pg-meta">Ready</span></div>
+				<div class="codebox" id="pg-out" style="min-height:280px;font-family:inherit;white-space:pre-wrap;">Output will appear here…</div>
+			</div>
+		</div>
+	`;
+}
+async function runPlayground() {
+	const btn = document.getElementById("pg-run");
+	const out = document.getElementById("pg-out");
+	const meta = document.getElementById("pg-meta");
+	btn.disabled = true; out.textContent = "Routing request…"; meta.textContent = "Running…";
+	try {
+		const res = await call("playground_run", {
+			model: document.getElementById("pg-model").value.trim(),
+			system: document.getElementById("pg-sys").value,
+			prompt: document.getElementById("pg-prompt").value,
+			temperature: Number(document.getElementById("pg-temp").value || 0.7),
+			max_tokens: Number(document.getElementById("pg-max").value || 512),
+		});
+		if (res.ok) {
+			out.textContent = res.content || "(empty response)";
+			meta.textContent = `${res.resolved} · ${res.latency_ms} ms · ${res.usage?.total_tokens || 0} tok`;
+		} else {
+			out.textContent = "Error: " + res.error;
+			meta.textContent = `HTTP ${res.status} · ${res.latency_ms} ms`;
+		}
+	} catch (e) { out.textContent = e.message; meta.textContent = "Error"; }
+	btn.disabled = false;
+}
+
+/* ==================== FLOW FRAMEWORK SETTINGS ==================== */
+async function renderFlowSettings(root) {
+	setHeader("Flow General Settings", "Mirrors Framework → Flow Settings", `<button class="btn btn-primary btn-sm" onclick="saveFlowSettings()">Save Settings</button>`);
+	const d = await call("get_flow_settings", {}, "GET");
+	const mOpts = `<option value="">— None —</option>` + d.models.map(m => `<option value="${esc(m.name)}" ${d.default_model===m.name?"selected":""}>${esc(m.title)} (${esc(m.model_id)})</option>`).join("");
+	const smOpts = `<option value="">— None —</option>` + d.models.map(m => `<option value="${esc(m.name)}" ${d.small_model===m.name?"selected":""}>${esc(m.title)} (${esc(m.model_id)})</option>`).join("");
+	root.innerHTML = `
+		<div class="card" style="max-width:680px;">
+			<div class="field"><label>Default Chat Model</label><select class="select" id="fs-dm">${mOpts}</select></div>
+			<div class="field"><label>Small / Fast Model (titles & summaries)</label><select class="select" id="fs-sm">${smOpts}</select></div>
+			<div class="field-row">
+				<div class="field"><label>Web Search Provider</label><select class="select" id="fs-sp">${["DuckDuckGo","Brave","Tavily","Exa"].map(p=>`<option ${d.search_provider===p?"selected":""}>${p}</option>`).join("")}</select></div>
+				<div class="field"><label>Search API Key ${d.has_search_api_key?"(saved)":""}</label><input class="input" type="password" id="fs-sk" placeholder="Optional for DuckDuckGo" /></div>
+			</div>
+			<div class="field"><label>Guest Messages per Hour</label><input class="input" type="number" id="fs-gm" value="${d.guest_messages_per_hour}" /></div>
+		</div>
+	`;
+}
+async function saveFlowSettings() {
+	try {
+		await call("save_flow_settings", { data: {
+			default_model: document.getElementById("fs-dm").value,
+			small_model: document.getElementById("fs-sm").value,
+			search_provider: document.getElementById("fs-sp").value,
+			search_api_key: document.getElementById("fs-sk").value.trim(),
+			guest_messages_per_hour: Number(document.getElementById("fs-gm").value || 0),
+		}});
+		toast("Flow Settings saved");
+	} catch (e) { toast(e.message, "err"); }
+}
+
+/* ==================== FLOW STUDIO CRUD (Agents / Tools / Skills / Triggers) ==================== */
+async function renderFlowCrud(root, doctype, label) {
+	setHeader(`Flow ${label}`, `Manage ${doctype} records directly inside Flow`, `<button class="btn btn-primary btn-sm" onclick="openFlowDocModal('${doctype}','')">+ New ${doctype.replace("Flow ","")}</button>`);
+	const [rows, opts] = await Promise.all([call("list_flow_docs", { doctype }, "GET"), call("get_flow_options", {}, "GET")]);
+	CACHE.flowOpts = opts;
+	const body = rows.length ? rows.map(r => `
+		<tr>
+			<td><div style="font-weight:500">${esc(r.title || r.name)}</div><div class="mono" style="color:var(--ink-3)">${esc(r.slug || r.model || r.event || r.name)}</div></td>
+			<td>${r.enabled ? `<span class="pill pill-ok">Enabled</span>` : `<span class="pill pill-muted">Off</span>`} ${r.is_system_generated?`<span class="pill pill-info">System</span>`:""}</td>
+			<td style="color:var(--ink-2);max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(r.description || r.type || r.target_doctype || "")}</td>
+			<td style="text-align:right;white-space:nowrap;">
+				<button class="btn btn-sm" onclick="openFlowDocModal('${doctype}','${esc(r.name)}')">Edit</button>
+				${r.is_system_generated ? "" : `<button class="btn btn-sm btn-danger" onclick="deleteFlowDoc('${doctype}','${esc(r.name)}')">Delete</button>`}
+			</td>
+		</tr>
+	`).join("") : `<tr><td colspan="4" class="empty">No ${label.toLowerCase()} yet.</td></tr>`;
+	root.innerHTML = `<div class="card"><div class="table-wrap"><table><thead><tr><th>Name</th><th>Status</th><th>Details</th><th></th></tr></thead><tbody>${body}</tbody></table></div></div>`;
+}
+
+async function openFlowDocModal(doctype, name) {
+	const doc = name ? await call("get_flow_doc", { doctype, name }, "GET") : { enabled: 1 };
+	const o = CACHE.flowOpts || await call("get_flow_options", {}, "GET");
+	let fieldsHtml = "";
+	if (doctype === "Flow Agent") {
+		const mOpts = `<option value="">— Site Default —</option>` + o.models.map(m => `<option value="${esc(m.name)}" ${doc.model===m.name?"selected":""}>${esc(m.title)}</option>`).join("");
+		const toolChips = o.tools.map(t => `<label class="chip-opt ${(doc.tools||[]).includes(t.name)?"sel":""}"><input type="checkbox" name="fd-tools" value="${esc(t.name)}" ${(doc.tools||[]).includes(t.name)?"checked":""} style="display:none" onchange="this.parentNode.classList.toggle('sel',this.checked)"/>${esc(t.title)}</label>`).join("");
+		const skillChips = o.skills.map(s => `<label class="chip-opt ${(doc.skills||[]).includes(s.name)?"sel":""}"><input type="checkbox" name="fd-skills" value="${esc(s.name)}" ${(doc.skills||[]).includes(s.name)?"checked":""} style="display:none" onchange="this.parentNode.classList.toggle('sel',this.checked)"/>${esc(s.title)}</label>`).join("");
+		fieldsHtml = `
+			<div class="field-row"><div class="field"><label>Title</label><input class="input" id="fd-title" value="${esc(doc.title||"")}"/></div><div class="field"><label>Model</label><select class="select" id="fd-model">${mOpts}</select></div></div>
+			<div class="field"><label>Description</label><input class="input" id="fd-description" value="${esc(doc.description||"")}"/></div>
+			<div class="field"><label>Instructions</label><textarea class="textarea" id="fd-instructions" style="font-family:inherit;min-height:110px">${esc(doc.instructions||"")}</textarea></div>
+			<div class="field-row"><div class="field"><label>Max Iterations</label><input class="input" type="number" id="fd-max_iterations" value="${doc.max_iterations||0}"/></div><div class="field"><label>Chat Access</label><select class="select" id="fd-chat_access">${["Flow Users","Website Users","Guests"].map(x=>`<option ${doc.chat_access===x?"selected":""}>${x}</option>`).join("")}</select></div></div>
+			<div class="field"><label>Tools</label><div class="chips">${toolChips || '<span class="card-sub">No tools yet</span>'}</div></div>
+			<div class="field"><label>Skills</label><div class="chips">${skillChips || '<span class="card-sub">No skills yet</span>'}</div></div>
+			<label class="check-row"><input type="checkbox" id="fd-enabled" ${doc.enabled?"checked":""}/> Enabled</label>
+		`;
+	} else if (doctype === "Flow Tool") {
+		fieldsHtml = `
+			<div class="field-row"><div class="field"><label>Title</label><input class="input" id="fd-title" value="${esc(doc.title||"")}"/></div><div class="field"><label>Slug</label><input class="input mono" id="fd-slug" value="${esc(doc.slug||"")}" ${name?"readonly":""}/></div></div>
+			<div class="field-row"><div class="field"><label>Type</label><select class="select" id="fd-type">${["Script","Imported","Server"].map(x=>`<option ${doc.type===x?"selected":""}>${x}</option>`).join("")}</select></div><div class="field"><label>Import Path (for Imported)</label><input class="input mono" id="fd-import_path" value="${esc(doc.import_path||"")}"/></div></div>
+			<div class="field"><label>Description (shown to LLM)</label><textarea class="textarea" id="fd-description" style="font-family:inherit;min-height:70px">${esc(doc.description||"")}</textarea></div>
+			<div class="field"><label>Python Code (for Script)</label><textarea class="textarea" id="fd-code" style="min-height:140px">${esc(doc.code||"")}</textarea></div>
+			<div style="display:flex;gap:16px;"><label class="check-row"><input type="checkbox" id="fd-enabled" ${doc.enabled?"checked":""}/> Enabled</label><label class="check-row"><input type="checkbox" id="fd-requires_confirmation" ${doc.requires_confirmation?"checked":""}/> Requires Confirmation</label></div>
+		`;
+	} else if (doctype === "Flow Skill") {
+		fieldsHtml = `
+			<div class="field"><label>Title</label><input class="input" id="fd-title" value="${esc(doc.title||"")}"/></div>
+			<div class="field"><label>Description</label><input class="input" id="fd-description" value="${esc(doc.description||"")}"/></div>
+			<div class="field"><label>Instructions</label><textarea class="textarea" id="fd-instructions" style="font-family:inherit;min-height:140px">${esc(doc.instructions||"")}</textarea></div>
+			<div style="display:flex;gap:16px;"><label class="check-row"><input type="checkbox" id="fd-enabled" ${doc.enabled?"checked":""}/> Enabled</label><label class="check-row"><input type="checkbox" id="fd-is_global" ${doc.is_global?"checked":""}/> Global</label><label class="check-row"><input type="checkbox" id="fd-user_invocable" ${doc.user_invocable?"checked":""}/> User Invocable</label></div>
+		`;
+	} else if (doctype === "Flow Trigger") {
+		const aOpts = o.agents.map(a => `<option value="${esc(a.name)}" ${doc.agent===a.name?"selected":""}>${esc(a.title)}</option>`).join("");
+		fieldsHtml = `
+			<div class="field-row"><div class="field"><label>Title</label><input class="input" id="fd-title" value="${esc(doc.title||"")}"/></div><div class="field"><label>Agent</label><select class="select" id="fd-agent">${aOpts}</select></div></div>
+			<div class="field-row"><div class="field"><label>Event</label><select class="select" id="fd-event">${["DocType Event","Scheduled"].map(x=>`<option ${doc.event===x?"selected":""}>${x}</option>`).join("")}</select></div><div class="field"><label>Doc Event</label><select class="select" id="fd-doc_event">${["","after_insert","on_update","on_submit","on_cancel","on_trash"].map(x=>`<option ${doc.doc_event===x?"selected":""}>${x}</option>`).join("")}</select></div></div>
+			<div class="field-row"><div class="field"><label>Target DocType</label><input class="input" id="fd-target_doctype" value="${esc(doc.target_doctype||"")}"/></div><div class="field"><label>Cron Expression</label><input class="input mono" id="fd-cron_expression" value="${esc(doc.cron_expression||"")}"/></div></div>
+			<div class="field"><label>Condition (Python)</label><input class="input mono" id="fd-condition" value="${esc(doc.condition||"")}"/></div>
+			<div class="field"><label>Prompt Template (Jinja)</label><textarea class="textarea" id="fd-prompt_template" style="min-height:90px">${esc(doc.prompt_template||"")}</textarea></div>
+			<label class="check-row"><input type="checkbox" id="fd-enabled" ${doc.enabled?"checked":""}/> Enabled</label>
+		`;
+	}
+	openModal(name ? `Edit ${doctype}: ${name}` : `New ${doctype}`, fieldsHtml, `<button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveFlowDoc('${doctype}','${esc(name)}')">Save</button>`);
+}
+async function saveFlowDoc(doctype, name) {
+	const data = name ? { name } : {};
+	document.querySelectorAll("#modal-body [id^='fd-']").forEach(el => {
+		const k = el.id.slice(3);
+		if (el.type === "checkbox") data[k] = el.checked ? 1 : 0;
+		else if (el.type === "number") data[k] = Number(el.value || 0);
+		else data[k] = el.value;
+	});
+	if (doctype === "Flow Agent") {
+		data.tools = Array.from(document.querySelectorAll("input[name='fd-tools']:checked")).map(x => x.value);
+		data.skills = Array.from(document.querySelectorAll("input[name='fd-skills']:checked")).map(x => x.value);
+	}
+	try {
+		await call("save_flow_doc", { doctype, data });
+		closeModal(); toast(`${doctype} saved`); refreshCurrent();
+	} catch (e) { toast(e.message, "err"); }
+}
+async function deleteFlowDoc(doctype, name) {
+	if (!confirm(`Delete ${doctype} "${name}"?`)) return;
+	await call("delete_flow_doc", { doctype, name }); toast("Deleted"); refreshCurrent();
+}
+
+/* ==================== FLOW KNOWLEDGE ==================== */
+async function renderFlowKnowledge(root) {
+	setHeader("Knowledge Bases & Sources", "Manage RAG knowledge bases used by Flow agents", `<button class="btn btn-primary btn-sm" onclick="newKb()">+ New Knowledge Base</button>`);
+	const [kbs, sources] = await Promise.all([call("list_flow_docs", { doctype: "Flow Knowledge Base" }, "GET"), call("list_flow_docs", { doctype: "Flow Knowledge Source" }, "GET")]);
+	root.innerHTML = `
+		<div class="grid g-2">
+			<div class="card"><div class="card-h"><div class="card-t">Knowledge Bases (${kbs.length})</div></div>
+				<table><thead><tr><th>Title</th><th>Status</th><th></th></tr></thead><tbody>
+				${kbs.length ? kbs.map(k => `<tr><td>${esc(k.title)}</td><td>${k.enabled?statusPill("enabled"):statusPill("off")}</td><td style="text-align:right"><button class="btn btn-sm btn-danger" onclick="deleteFlowDoc('Flow Knowledge Base','${esc(k.name)}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="3" class="empty">No knowledge bases yet.</td></tr>`}
+				</tbody></table>
+			</div>
+			<div class="card"><div class="card-h"><div class="card-t">Sources (${sources.length})</div><a class="btn btn-sm" href="/desk/flow-knowledge-source" target="_blank">Open in Desk ↗</a></div>
+				<table><thead><tr><th>Title</th><th>Type</th><th>Status</th><th>Chunks</th></tr></thead><tbody>
+				${sources.length ? sources.map(s => `<tr><td>${esc(s.title)}</td><td>${esc(s.source_type)}</td><td>${statusPill(s.status)}</td><td>${s.chunk_count||0}</td></tr>`).join("") : `<tr><td colspan="4" class="empty">No knowledge sources yet.</td></tr>`}
+				</tbody></table>
+			</div>
+		</div>
+	`;
+}
+async function newKb() {
+	const title = prompt("Knowledge Base Title:");
+	if (!title) return;
+	await call("save_flow_doc", { doctype: "Flow Knowledge Base", data: { title, enabled: 1 } });
+	toast("Knowledge Base created"); refreshCurrent();
+}
+
+/* ==================== FLOW MODELS & PROVIDERS ==================== */
+async function renderFlowModels(root) {
+	setHeader("Flow Models & Providers", "Active models exposed inside Flow Chat");
+	const [models, providers] = await Promise.all([call("list_flow_docs", { doctype: "Flow Model" }, "GET"), call("list_flow_docs", { doctype: "Flow Provider" }, "GET")]);
+	root.innerHTML = `
+		<div class="card" style="margin-bottom:14px;"><div class="card-h"><div class="card-t">Flow Models (${models.length})</div></div>
+			<div class="table-wrap"><table><thead><tr><th>Title</th><th>Model ID</th><th>Provider</th><th>Status</th><th></th></tr></thead><tbody>
+			${models.length ? models.map(m => `<tr><td style="font-weight:500">${esc(m.title)}</td><td class="mono">${esc(m.model_id)}</td><td>${esc(m.provider||"—")}</td><td>${m.enabled?statusPill("enabled"):statusPill("off")}</td><td style="text-align:right"><button class="btn btn-sm btn-danger" onclick="deleteFlowDoc('Flow Model','${esc(m.name)}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="5" class="empty">No Flow models yet. Go to Free Models to enable one!</td></tr>`}
+			</tbody></table></div>
+		</div>
+		<div class="card"><div class="card-h"><div class="card-t">Flow Providers (${providers.length})</div></div>
+			<div class="table-wrap"><table><thead><tr><th>Provider</th><th>API</th><th>Base URL</th><th>Status</th></tr></thead><tbody>
+			${providers.map(p => `<tr><td style="font-weight:500">${esc(p.name)}</td><td class="mono">${esc(p.api||"builtin")}</td><td class="mono">${esc(p.base_url||"—")}</td><td>${p.enabled?statusPill("enabled"):statusPill("off")}</td></tr>`).join("")}
+			</tbody></table></div>
+		</div>
+	`;
+}
+
+/* ==================== FLOW SESSIONS & MEMORY ==================== */
+async function renderFlowSessions(root) {
+	setHeader("Sessions & Memory", "Conversations & agent memories stored by Flow");
+	const [sessions, memories] = await Promise.all([call("list_flow_docs", { doctype: "Flow Session" }, "GET"), call("list_flow_docs", { doctype: "Flow Agent Memory" }, "GET")]);
+	root.innerHTML = `
+		<div class="card" style="margin-bottom:14px;"><div class="card-h"><div class="card-t">Recent Flow Sessions (${sessions.length})</div></div>
+			<div class="table-wrap"><table><thead><tr><th>Title</th><th>Agent</th><th>Model</th><th>Owner</th><th>Modified</th><th></th></tr></thead><tbody>
+			${sessions.length ? sessions.map(s => `<tr><td>${esc(s.title||s.name)}</td><td>${esc(s.agent||"—")}</td><td class="mono">${esc(s.model||"—")}</td><td>${esc(s.owner||"—")}</td><td class="mono">${esc(String(s.modified||"").slice(0,16))}</td><td style="text-align:right"><button class="btn btn-sm btn-danger" onclick="deleteFlowDoc('Flow Session','${esc(s.name)}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="6" class="empty">No chat sessions yet.</td></tr>`}
+			</tbody></table></div>
+		</div>
+		<div class="card"><div class="card-h"><div class="card-t">Agent Memories (${memories.length})</div></div>
+			<div class="table-wrap"><table><thead><tr><th>ID</th><th>Agent</th><th>Modified</th></tr></thead><tbody>
+			${memories.length ? memories.map(m => `<tr><td class="mono">${esc(m.name)}</td><td>${esc(m.agent||"—")}</td><td class="mono">${esc(String(m.modified||"").slice(0,16))}</td></tr>`).join("") : `<tr><td colspan="3" class="empty">No memories stored yet.</td></tr>`}
+			</tbody></table></div>
+		</div>
+	`;
+}
+
+// Init
+goTab(CURRENT_TAB);
+</script>
+</body>
+</html>

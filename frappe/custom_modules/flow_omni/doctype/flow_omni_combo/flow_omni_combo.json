@@ -1,0 +1,38 @@
+{
+ "actions": [],
+ "autoname": "field:combo_name",
+ "creation": "2027-01-01 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "combo_name",
+  "display_name",
+  "enabled",
+  "strategy",
+  "auto_fallback_free",
+  "description",
+  "targets_json"
+ ],
+ "fields": [
+  {"fieldname": "combo_name", "fieldtype": "Data", "in_list_view": 1, "label": "Combo Name", "reqd": 1, "unique": 1},
+  {"fieldname": "display_name", "fieldtype": "Data", "in_list_view": 1, "label": "Display Name"},
+  {"default": "1", "fieldname": "enabled", "fieldtype": "Check", "in_list_view": 1, "label": "Enabled"},
+  {"default": "priority", "fieldname": "strategy", "fieldtype": "Select", "in_list_view": 1, "label": "Routing Strategy", "options": "priority\nround-robin\nweighted\nleast-used\ncost-optimized\nfill-first\nrandom"},
+  {"default": "1", "fieldname": "auto_fallback_free", "fieldtype": "Check", "label": "Auto-Fallback to Free Models"},
+  {"fieldname": "description", "fieldtype": "Small Text", "label": "Description"},
+  {"default": "[]", "fieldname": "targets_json", "fieldtype": "JSON", "label": "Targets JSON"}
+ ],
+ "links": [],
+ "modified": "2027-01-01 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Flow Omni",
+ "name": "Flow Omni Combo",
+ "owner": "Administrator",
+ "permissions": [
+  {"create": 1, "delete": 1, "read": 1, "role": "System Manager", "write": 1}
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "display_name"
+}
