@@ -3,8 +3,9 @@
 `flow_harness` connects to `127.0.0.1` without an `X-Frappe-Site-Name` header.
 When the Frappe site name is e.g. `dev.local` (and not `127.0.0.1`), gunicorn returns
 `404: 127.0.0.1 does not exist`. This tiny stdlib bridge listens on `127.0.0.1:8765`
-(only one worker binds; others skip silently) and forwards `/flow-omni/v1/*`
-to `127.0.0.1:<webserver_port>` with the exact `Host` and `X-Frappe-Site-Name` headers.
+(only one worker binds; the others retry later, so one takes over when the owner exits)
+and forwards `/flow-omni/v1/*` to `127.0.0.1:<webserver_port>` with the exact `Host` and
+`X-Frappe-Site-Name` headers.
 """
 
 from __future__ import annotations
@@ -12,17 +13,27 @@ from __future__ import annotations
 import os
 import socket
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import requests
 
 BRIDGE_HOST = "127.0.0.1"
 BRIDGE_PORT = 8765
+# A worker that could not bind waits at least this long before trying again.
+RETRY_INTERVAL = 10.0
 
 _LOCK = threading.Lock()
-_STARTED = False
+# The server this process owns, or None: it is bound or it is not, there is no
+# "started" state to get stuck in.
+_SERVER: ThreadingHTTPServer | None = None
+_NEXT_RETRY = 0.0
 _TARGET_SITE = ""
 _TARGET_PORT = 8000
+
+
+def _monotonic() -> float:
+	return time.monotonic()
 
 
 def _resolve_default_site() -> str:
@@ -119,10 +130,31 @@ class _ReuseServer(ThreadingHTTPServer):
 	daemon_threads = True
 
 
+def bridge_running() -> bool:
+	"""Whether this process owns the bound bridge port."""
+	return _SERVER is not None
+
+
+def _serve(srv: ThreadingHTTPServer) -> None:
+	global _SERVER
+	try:
+		srv.serve_forever()
+	finally:
+		# The thread is gone, so the port is too: let the next call bind again.
+		if _SERVER is srv:
+			_SERVER = None
+		srv.server_close()
+
+
 def ensure_bridge() -> None:
-	"""Start the loopback site-header bridge once per host (non-blocking, safe across workers)."""
-	global _STARTED, _TARGET_SITE, _TARGET_PORT
-	if _STARTED:
+	"""Start the loopback site-header bridge once per host (non-blocking, safe across workers).
+
+	Only one gunicorn worker can hold BRIDGE_PORT. A worker whose bind fails does not
+	remember a "started" state: on later calls it retries, at most once per RETRY_INTERVAL,
+	so it takes the port over when the worker that owns it exits.
+	"""
+	global _SERVER, _TARGET_SITE, _TARGET_PORT, _NEXT_RETRY
+	if _SERVER is not None or _monotonic() < _NEXT_RETRY:
 		return
 
 	import frappe
@@ -133,13 +165,14 @@ def ensure_bridge() -> None:
 	_TARGET_PORT = int((getattr(frappe, "conf", None) or {}).get("webserver_port") or 8000)
 
 	with _LOCK:
-		if _STARTED:
+		if _SERVER is not None or _monotonic() < _NEXT_RETRY:
 			return
-		_STARTED = True
 		try:
 			srv = _ReuseServer((BRIDGE_HOST, BRIDGE_PORT), _BridgeHandler)
 		except OSError:
 			# Another gunicorn worker already bound BRIDGE_PORT (expected)
+			_NEXT_RETRY = _monotonic() + RETRY_INTERVAL
 			return
-		t = threading.Thread(target=srv.serve_forever, name="flow-omni-bridge", daemon=True)
-		t.start()
+		_SERVER = srv
+
+	threading.Thread(target=_serve, args=(srv,), name="flow-omni-bridge", daemon=True).start()
