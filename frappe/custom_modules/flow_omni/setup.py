@@ -13,6 +13,7 @@ from frappe.custom_modules.flow_omni.free_catalog import PROVIDER_PRESETS
 OMNI_FLOW_PROVIDER = "omnirouter"
 DEFAULT_FREE_COMBO = "free-auto"
 DEFAULT_FAST_COMBO = "fast-free"
+DEFAULT_VISION_COMBO = "free-vision"
 # Bookkept in Patch Log the way a patches.txt entry is, so the switch runs once per site.
 LOOPBACK_NO_AUTH_PATCH = "frappe.custom_modules.flow_omni.setup.disable_loopback_no_auth"
 
@@ -128,6 +129,25 @@ def seed_combos() -> None:
 					{"provider": "cerebras", "model_id": "llama3.1-8b", "weight": 3, "enabled": True},
 					{"provider": "gemini", "model_id": "gemini-2.0-flash-lite", "weight": 2, "enabled": True},
 					{"provider": "openrouter", "model_id": "google/gemini-2.0-flash-exp:free", "weight": 1, "enabled": True},
+				]
+			),
+		},
+		# Every target is on VISION_MODEL_ALLOWLIST: the router drops the others for image requests.
+		{
+			"combo_name": DEFAULT_VISION_COMBO,
+			"display_name": "Free Vision (Image Input)",
+			"enabled": 1,
+			"strategy": "priority",
+			"auto_fallback_free": 0,
+			"description": "Free models that accept image input (scanned pages, photos, PDF pages rendered as PNG). Text-only models are skipped for image requests.",
+			"targets_json": json.dumps(
+				[
+					{"provider": "gemini", "model_id": "gemini-2.5-flash", "weight": 2, "enabled": True},
+					{"provider": "openrouter", "model_id": "google/gemma-4-31b-it:free", "weight": 2, "enabled": True},
+					{"provider": "openrouter", "model_id": "nvidia/nemotron-3.5-super-vl:free", "weight": 2, "enabled": True},
+					{"provider": "openrouter", "model_id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "weight": 1, "enabled": True},
+					{"provider": "openrouter", "model_id": "google/gemma-4-26b-a4b-it:free", "weight": 1, "enabled": True},
+					{"provider": "openrouter", "model_id": "particle-ai/particle-1:free", "weight": 1, "enabled": True},
 				]
 			),
 		},

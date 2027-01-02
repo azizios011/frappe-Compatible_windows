@@ -18,7 +18,7 @@ from werkzeug.wrappers import Response
 import frappe
 from frappe.utils import now_datetime, today
 
-from frappe.custom_modules.flow_omni.free_catalog import estimate_paid_equivalent, is_free_model
+from frappe.custom_modules.flow_omni.free_catalog import estimate_paid_equivalent, is_free_model, supports_vision
 
 COOLDOWN_KEY_PREFIX = "flow_omni:cooldown:"
 RR_KEY_PREFIX = "flow_omni:rr:"
@@ -233,6 +233,23 @@ def resolve_candidates(requested_model: str, settings) -> tuple[str | None, list
 	return combo_name, targets
 
 
+def messages_have_images(messages: list[dict[str, Any]] | None) -> bool:
+	"""Whether any message carries an OpenAI-style `image_url` content part."""
+	for message in messages or []:
+		content = message.get("content") if isinstance(message, dict) else None
+		if not isinstance(content, list):
+			continue
+		if any(isinstance(part, dict) and part.get("type") == "image_url" for part in content):
+			return True
+	return False
+
+
+def keep_vision_targets(targets: list[dict[str, Any]]) -> list[dict[str, Any]]:
+	"""The targets that accept image input, in their order. A text-only upstream rejects
+	an image request outright, which would cost the attempt and put it in cooldown."""
+	return [t for t in targets if supports_vision(t["provider"], t["model_id"])]
+
+
 def _log_call(
 	*,
 	request_id: str,
@@ -414,6 +431,28 @@ def handle_chat_completions(payload: dict[str, Any], source: str = "flow") -> Re
 			status=503,
 			mimetype="application/json",
 		)
+
+	if messages_have_images(payload.get("messages")):
+		all_targets, candidates = candidates, keep_vision_targets(candidates)
+		if not candidates:
+			from frappe.custom_modules.flow_omni.setup import DEFAULT_VISION_COMBO
+
+			skipped = ", ".join(f"{t['provider']}/{t['model_id']}" for t in all_targets[:5])
+			return Response(
+				json.dumps(
+					{
+						"error": {
+							"message": (
+								"This request carries images, but none of its targets accepts them "
+								f"({skipped}). Pick a vision model or a combo such as '{DEFAULT_VISION_COMBO}'."
+							),
+							"type": "no_vision_candidates",
+						}
+					}
+				),
+				status=400,
+				mimetype="application/json",
+			)
 
 	request_id = uuid.uuid4().hex[:12]
 	base_cooldown = int(settings.cooldown_seconds or 60)

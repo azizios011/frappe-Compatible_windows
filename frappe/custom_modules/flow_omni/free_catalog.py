@@ -3946,6 +3946,47 @@ def is_free_model(provider: str, model_id: str) -> bool:
             return True
     return False
 
+# Models known to accept OpenAI-style `image_url` content parts, as (provider, model_id).
+# Deliberately explicit: a model that is not listed is treated as text-only and skipped
+# for image requests, because an upstream that rejects the image costs a failed attempt
+# and a cooldown. Add a model here once its endpoint has taken an image_url part.
+#   - openrouter rows: input modalities read from openrouter.ai/api/v1/models.
+#   - gemini / vertex rows: Gemini models take image input by design, data URLs included.
+#   - nvidia rows: the Nemotron families OpenRouter lists with image input.
+#   - Cohere's and Zhipu's `-vision` / `v` models are their vision-language lines.
+VISION_MODEL_ALLOWLIST = {
+    ("openrouter", "google/gemma-4-31b-it:free"),
+    ("openrouter", "google/gemma-4-26b-a4b-it:free"),
+    ("openrouter", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"),
+    ("openrouter", "nvidia/nemotron-3.5-super-vl:free"),
+    ("openrouter", "particle-ai/particle-1:free"),
+    ("gemini", "gemini-2.0-flash"),
+    ("gemini", "gemini-2.0-flash-lite"),
+    ("gemini", "gemini-2.5-flash"),
+    ("gemini", "gemini-2.5-flash-lite"),
+    ("gemini", "gemini-3-flash-preview"),
+    ("gemini", "gemini-3.1-flash-lite"),
+    ("gemini", "gemini-3.5-flash-lite"),
+    ("gemini", "gemini-3.6-flash"),
+    ("gemini", "gemini-3.8-flash"),
+    ("vertex", "gemini-2.5-flash"),
+    ("vertex", "gemini-2.5-flash-lite"),
+    ("vertex", "gemini-2.5-pro"),
+    ("vertex", "gemini-3-flash-preview"),
+    ("vertex", "gemini-3.1-pro-preview"),
+    ("nvidia", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"),
+    ("nvidia", "nvidia/nemotron-3.5-super-vl-120b-a12b"),
+    ("cohere", "command-a-vision-07-2025"),
+    ("zai", "glm-4.6v-flash"),
+    ("bigmodel", "glm-4.6v-flash"),
+    ("bigmodel", "glm-4v-flash"),
+    ("bigmodel", "glm-4.1v-thinking-flash"),
+}
+
+def supports_vision(provider: str, model_id: str) -> bool:
+    """Return True if the provider/model pair is on the explicit vision allowlist."""
+    return ((provider or "").strip().lower(), (model_id or "").strip()) in VISION_MODEL_ALLOWLIST
+
 def estimate_paid_equivalent(prompt_tokens: int, completion_tokens: int) -> float:
     """Conservative USD estimate of what a paid equivalent model would cost."""
     return round(
