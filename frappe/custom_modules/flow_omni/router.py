@@ -250,6 +250,57 @@ def keep_vision_targets(targets: list[dict[str, Any]]) -> list[dict[str, Any]]:
 	return [t for t in targets if supports_vision(t["provider"], t["model_id"])]
 
 
+GEMINI_SKIP_THOUGHT_SIGNATURE = "skip_thought_signature_validator"
+
+
+def with_gemini_thought_signatures(payload: dict[str, Any]) -> dict[str, Any]:
+	"""A copy of `payload` whose assistant tool_calls each carry a thought_signature.
+
+	Gemini 3 refuses a tool call in the history that has none (MISSING_THOUGHT_SIGNATURE),
+	such as one that another provider made earlier in a failover chain. Google's way around
+	that is this literal signature in `extra_content.google`. A call that already has one is
+	left alone, and so is the caller's payload.
+	"""
+	messages = payload.get("messages")
+	if not isinstance(messages, list):
+		return payload
+	return {**payload, "messages": [_signed_message(message) for message in messages]}
+
+
+def _signed_message(message: Any) -> Any:
+	if not isinstance(message, dict) or message.get("role") != "assistant" or not isinstance(message.get("tool_calls"), list):
+		return message
+	tool_calls = []
+	for call in message["tool_calls"]:
+		if _has_thought_signature(call):
+			tool_calls.append(call)
+			continue
+		extra = call.get("extra_content") if isinstance(call.get("extra_content"), dict) else {}
+		google = extra.get("google") if isinstance(extra.get("google"), dict) else {}
+		tool_calls.append(
+			{
+				**call,
+				"extra_content": {
+					**extra,
+					"google": {**google, "thought_signature": GEMINI_SKIP_THOUGHT_SIGNATURE},
+				},
+			}
+		)
+	if all(signed is original for signed, original in zip(tool_calls, message["tool_calls"], strict=True)):
+		return message
+	return {**message, "tool_calls": tool_calls}
+
+
+def _has_thought_signature(call: Any) -> bool:
+	if not isinstance(call, dict):
+		return True
+	extra = call.get("extra_content")
+	google = extra.get("google") if isinstance(extra, dict) else None
+	if isinstance(google, dict) and google.get("thought_signature"):
+		return True
+	return bool(call.get("thought_signature"))
+
+
 def _log_call(
 	*,
 	request_id: str,
@@ -488,6 +539,8 @@ def handle_chat_completions(payload: dict[str, Any], source: str = "flow") -> Re
 		body["model"] = model_id
 		if want_stream and "stream_options" not in body:
 			body["stream_options"] = {"include_usage": True}
+		if provider_key == "gemini":
+			body = with_gemini_thought_signatures(body)
 
 		headers = _build_headers(provider_doc)
 		t0 = time.monotonic()
