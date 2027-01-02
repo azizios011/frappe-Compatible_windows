@@ -6,12 +6,15 @@ import json
 import secrets
 
 import frappe
+from frappe.utils import cint
 
 from frappe.custom_modules.flow_omni.free_catalog import PROVIDER_PRESETS
 
 OMNI_FLOW_PROVIDER = "omnirouter"
 DEFAULT_FREE_COMBO = "free-auto"
 DEFAULT_FAST_COMBO = "fast-free"
+# Bookkept in Patch Log the way a patches.txt entry is, so the switch runs once per site.
+LOOPBACK_NO_AUTH_PATCH = "frappe.custom_modules.flow_omni.setup.disable_loopback_no_auth"
 
 
 def clear_module_map_cache() -> None:
@@ -43,6 +46,23 @@ def ensure_settings() -> None:
 		changed = True
 	if changed:
 		doc.save(ignore_permissions=True)
+
+
+def disable_loopback_no_auth() -> None:
+	"""Turn keyless loopback access off once on sites that predate its 0 default.
+
+	The setting shipped enabled, so any local process could call the router as
+	Administrator. A new site now gets 0 from the DocType, but a saved Single keeps the 1
+	it was saved with, which only this switch resets. The dashboard can turn it back on;
+	the Flow daemon itself authenticates with the Router API Key either way.
+	"""
+	if not frappe.db.exists("DocType", "Patch Log") or not frappe.db.exists("DocType", "Flow Omni Settings"):
+		return
+	if frappe.db.exists("Patch Log", {"patch": LOOPBACK_NO_AUTH_PATCH, "skipped": 0}):
+		return
+	if cint(frappe.db.get_single_value("Flow Omni Settings", "allow_local_no_auth")):
+		frappe.db.set_single_value("Flow Omni Settings", "allow_local_no_auth", 0, update_modified=False)
+	frappe.get_doc({"doctype": "Patch Log", "patch": LOOPBACK_NO_AUTH_PATCH}).insert(ignore_permissions=True)
 
 
 def seed_providers() -> None:
@@ -200,6 +220,7 @@ def after_migrate() -> None:
 		pass
 	seed_providers()
 	seed_combos()
+	disable_loopback_no_auth()
 	ensure_settings()
 	try:
 		sync_flow_bridge_provider()

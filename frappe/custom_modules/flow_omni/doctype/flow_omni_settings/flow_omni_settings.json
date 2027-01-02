@@ -24,7 +24,7 @@
   {"fieldname": "router_base_url", "fieldtype": "Data", "label": "Router Base URL", "description": "Optional override for Flow daemon to reach /flow-omni/v1 (leave empty to auto-detect)."},
   {"fieldname": "router_api_key", "fieldtype": "Password", "label": "Router API Key"},
   {"fieldname": "default_combo", "fieldtype": "Link", "label": "Default Combo", "options": "Flow Omni Combo"},
-  {"default": "1", "fieldname": "allow_local_no_auth", "fieldtype": "Check", "label": "Allow Loopback Without Key"},
+  {"default": "0", "description": "Off: the Flow daemon must send the Router API Key. On: any local process can call the router as Administrator.", "fieldname": "allow_local_no_auth", "fieldtype": "Check", "label": "Allow Loopback Without Key"},
   {"default": "1", "fieldname": "auto_fallback_free", "fieldtype": "Check", "label": "Auto-Fallback to Free Models on Error"},
   {"fieldname": "section_resilience", "fieldtype": "Section Break", "label": "Resilience & Routing"},
   {"default": "60", "fieldname": "cooldown_seconds", "fieldtype": "Int", "label": "Base Cooldown (seconds)"},

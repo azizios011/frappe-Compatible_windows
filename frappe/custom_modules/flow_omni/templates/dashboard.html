@@ -895,7 +895,7 @@ async function renderQuotas(root) {
 				<div class="card-h"><div class="card-t">Router Configuration</div></div>
 				<label class="check-row"><input type="checkbox" id="rs-en" ${s.enabled?"checked":""}/> Enable OmniRoute Smart Router</label>
 				<label class="check-row"><input type="checkbox" id="rs-fb" ${s.auto_fallback_free?"checked":""}/> Auto-fallback to free combo on error / 429</label>
-				<label class="check-row"><input type="checkbox" id="rs-la" ${s.allow_local_no_auth?"checked":""}/> Allow loopback (127.0.0.1) without key</label>
+				<label class="check-row"><input type="checkbox" id="rs-la" ${s.allow_local_no_auth?"checked":""}/> Allow loopback (127.0.0.1) without key <span class="muted">(on = any local process calls the router as Administrator; the Flow daemon authenticates with the Router API Key)</span></label>
 				<label class="check-row"><input type="checkbox" id="rs-lg" ${s.log_requests?"checked":""}/> Log all router requests</label>
 				<div class="field-row">
 					<div class="field"><label>Base Cooldown (sec)</label><input class="input" type="number" id="rs-cd" value="${s.cooldown_seconds}" /></div>
